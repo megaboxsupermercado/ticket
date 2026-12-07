@@ -2,11 +2,18 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel · Senhas do Açougue</title>
 <link rel="stylesheet" href="/css/base.css">
 <style>
-  body { overflow: hidden; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+  /* --w/--h: largura e altura da tela "lógica" (trocam quando a imagem é girada para TV em pé). */
+  :root { --w: 100vw; --h: 100vh; }
+  html.girar90, html.girar270 { --w: 100vh; --h: 100vw; overflow: hidden; }
+  html.girar90 body, html.girar270 body { position: absolute; top: 0; left: 0; transform-origin: top left; }
+  html.girar90 body { transform: rotate(90deg) translateY(-100%); }
+  html.girar270 body { transform: rotate(-90deg) translateX(-100%); }
+  body { overflow: hidden; width: var(--w); height: var(--h); display: grid; grid-template-rows: auto 1fr auto; }
 
   /* Barra superior */
   .topo { display: flex; align-items: center; gap: 2.5vmin; background: var(--azul); color: var(--branco);
@@ -19,7 +26,7 @@
   .topo .relogio small { display: block; font-size: 2vmin; font-weight: 500; opacity: .85; margin-top: .6vmin; }
 
   /* Área central */
-  .meio { display: grid; grid-template-columns: 1fr 30vw; gap: 2.4vmin; padding: 2.4vmin; min-height: 0; }
+  .meio { display: grid; grid-template-columns: 1fr calc(var(--w) * .3); gap: 2.4vmin; padding: 2.4vmin; min-height: 0; }
   .atual { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
   .atual .faixa { background: var(--amarelo); color: var(--azul); text-align: center; font-size: 3.6vmin; font-weight: 900;
                   letter-spacing: .3em; padding: 1.2vmin; border-bottom: .6vmin solid var(--azul); }
@@ -72,10 +79,35 @@
   .anuncio .balcao { margin-top: 2vmin; font-size: 3.6vmin; font-weight: 700; }
 
   /* Vídeo institucional nos momentos sem chamadas */
-  .video { position: fixed; inset: 0; z-index: 8; width: 100vw; height: 100vh; object-fit: contain; background: #000; }
+  .video { position: fixed; inset: 0; z-index: 8; width: var(--w); height: var(--h); object-fit: contain; background: #000; }
 
   .ativar { position: fixed; inset: 0; z-index: 20; background: rgba(0, 53, 97, .92); color: var(--branco); display: flex;
             align-items: center; justify-content: center; font-size: 5vmin; font-weight: 700; text-align: center; padding: 5vmin; cursor: pointer; }
+  /* ----- TV em pé (vertical) ----- */
+  html.vertical .topo .marca img { height: 7vmin; }
+  html.vertical .meio { grid-template-columns: 1fr; grid-template-rows: 1.6fr 1fr; }
+  html.vertical .atual .corpo { grid-template-columns: 1fr; align-content: center; padding: 3vmin; gap: 3vmin; }
+  html.vertical .senha .codigo { font-size: 28vmin; }
+  html.vertical .senha .tipo { font-size: 4.4vmin; }
+  html.vertical .quem { border-left: 0; border-top: .4vmin dashed #d4dde5; padding: 3vmin 0 0;
+                        display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 4vmin; text-align: left; }
+  html.vertical .quem small { grid-column: 1 / -1; text-align: center; margin-bottom: 1vmin; }
+  html.vertical .quem .avatar { width: 26vmin; height: 26vmin; font-size: 9vmin; margin: 0; }
+  html.vertical .quem .nome { font-size: 7vmin; }
+  html.vertical .anuncio .quem { display: block; text-align: center; border: 0; padding: 0; }
+  html.vertical .anuncio .quem .avatar { margin: 1.6vmin auto; }
+  html.vertical .ultimas h2 { font-size: 3.4vmin; }
+  html.vertical .ultimas .avatar { width: 10vmin; height: 10vmin; font-size: 3.6vmin; }
+  html.vertical .ultimas .cod { font-size: 7vmin; }
+  html.vertical .ultimas .op { font-size: 3vmin; }
+  html.vertical .ultimas .hora { font-size: 3.4vmin; }
+  html.vertical .rodape { flex-direction: column; gap: .6vmin; text-align: center; font-size: 3.4vmin; padding: 2vmin; }
+  html.vertical .rodape b { font-size: 4.2vmin; }
+  html.vertical .rodape .msg { margin-left: 0; font-size: 2.8vmin; }
+  html.vertical .anuncio { flex-direction: column; gap: 4vmin; }
+  html.vertical .anuncio .codigo { font-size: 30vmin; }
+  html.vertical .anuncio .quem .avatar { width: 46vmin; height: 46vmin; font-size: 16vmin; }
+
   .offline { position: fixed; left: 50%; top: 2vmin; z-index: 30; transform: translateX(-50%); background: var(--vermelho); color: #fff;
              padding: 1vmin 3vmin; border-radius: 999px; font-size: 2.4vmin; font-weight: 700; }
 </style>
@@ -118,6 +150,20 @@
 <script>
   const chave = Senhas.chaveLoja();
   const el = (id) => document.getElementById(id);
+
+  // TV em pé: ?girar=90 ou ?girar=270 gira a imagem (TVs Android não giram a tela sozinhas); ?girar=0 desfaz.
+  const girarParam = new URLSearchParams(location.search).get('girar');
+  if (girarParam !== null) Senhas.guardar('girar', girarParam);
+  const girar = String(Senhas.ler('girar') || '0');
+  if (girar === '90' || girar === '270') document.documentElement.classList.add('girar' + girar);
+  function ajustarOrientacao() {
+    const girada = girar === '90' || girar === '270';
+    const w = girada ? innerHeight : innerWidth, h = girada ? innerWidth : innerHeight;
+    document.documentElement.classList.toggle('vertical', h > w);
+  }
+  ajustarOrientacao();
+  addEventListener('resize', ajustarOrientacao);
+
   const esc = Senhas.esc;
   const TZ = { timeZone: 'America/Sao_Paulo' };
   const hora = (t) => new Date(t).toLocaleTimeString('pt-BR', { ...TZ, hour: '2-digit', minute: '2-digit' });
