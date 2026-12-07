@@ -71,6 +71,9 @@
   .anuncio .quem .nome { color: var(--branco); font-size: 6vmin; }
   .anuncio .balcao { margin-top: 2vmin; font-size: 3.6vmin; font-weight: 700; }
 
+  /* Vídeo institucional nos momentos sem chamadas */
+  .video { position: fixed; inset: 0; z-index: 8; width: 100vw; height: 100vh; object-fit: contain; background: #000; }
+
   .ativar { position: fixed; inset: 0; z-index: 20; background: rgba(0, 53, 97, .92); color: var(--branco); display: flex;
             align-items: center; justify-content: center; font-size: 5vmin; font-weight: 700; text-align: center; padding: 5vmin; cursor: pointer; }
   .offline { position: fixed; left: 50%; top: 2vmin; z-index: 30; transform: translateX(-50%); background: var(--vermelho); color: #fff;
@@ -105,6 +108,7 @@
     <span class="msg">Retire sua senha no totem e acompanhe por aqui</span>
   </footer>
 
+  <video class="video oculto" id="video" playsinline loop preload="auto"></video>
   <div class="anuncio" id="anuncio"></div>
   <div class="ativar oculto" id="ativar">Toque na tela uma vez para ativar o som do painel</div>
   <div class="offline oculto" id="offline">Sem conexão com o servidor</div>
@@ -119,7 +123,43 @@
   const hora = (t) => new Date(t).toLocaleTimeString('pt-BR', { ...TZ, hour: '2-digit', minute: '2-digit' });
   const nomeTipo = (t) => (t === 'P' ? 'PREFERENCIAL' : 'NORMAL');
 
-  Senhas.api('/api/loja', { chave }).then((l) => (el('nomeLoja').textContent = l.nome)).catch(() => {});
+  // ----- Configuração da loja e vídeo institucional -----
+  let cfg = {}, ultimaAtividade = Date.now(), videoAtivo = false;
+  const video = el('video');
+
+  async function carregarConfig() {
+    try {
+      cfg = await Senhas.api('/api/loja', { chave });
+      el('nomeLoja').textContent = cfg.nome;
+      const src = cfg.video_id ? '/api/videos/' + cfg.video_id : '';
+      if (video.dataset.src !== src) {
+        esconderVideo();
+        video.dataset.src = src;
+        if (src) video.src = src; else video.removeAttribute('src');
+        video.load();
+      }
+      video.muted = !cfg.video_som;
+      if (!cfg.video_id) esconderVideo();
+    } catch (e) { console.error(e); }
+  }
+
+  function mostrarVideo() {
+    videoAtivo = true;
+    video.classList.remove('oculto');
+    video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+  }
+  function esconderVideo() {
+    videoAtivo = false;
+    video.pause();
+    video.classList.add('oculto');
+  }
+  // Depois de alguns minutos sem chamadas, entra o vídeo; ele continua de onde parou na próxima vez.
+  setInterval(() => {
+    if (cfg.video_id && !videoAtivo && !anunciando && Date.now() - ultimaAtividade >= (cfg.video_apos_seg || 120) * 1000) {
+      mostrarVideo();
+    }
+  }, 1000);
+  carregarConfig();
 
   function relogio() {
     const d = new Date();
@@ -211,6 +251,7 @@
       await new Promise((r) => setTimeout(r, 500));
     }
     anunciando = false;
+    ultimaAtividade = Date.now();
   }
 
   function verificarSom() {
@@ -225,7 +266,12 @@
   // ----- Conexão em tempo real -----
   const socket = io({ auth: { chave } });
   socket.on('estado', mostrar);
-  socket.on('chamada', (c) => { filaAnuncios.push(c); anunciar(); });
+  socket.on('chamada', (c) => {
+    ultimaAtividade = Date.now();
+    esconderVideo();
+    filaAnuncios.push(c); anunciar();
+  });
+  socket.on('config', carregarConfig);
   socket.on('connect', () => el('offline').classList.add('oculto'));
   socket.on('disconnect', () => el('offline').classList.remove('oculto'));
   socket.on('connect_error', () => el('offline').classList.remove('oculto'));

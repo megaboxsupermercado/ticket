@@ -12,7 +12,7 @@ async function zerarSenhas() {
 }
 
 test.before(async () => {
-  await pool.query('DROP TABLE IF EXISTS senhas, estado_fila, estado_dia, operadores, lojas CASCADE');
+  await pool.query('DROP TABLE IF EXISTS senhas, estado_fila, estado_dia, operadores, lojas, videos CASCADE');
   await migrar();
   L1 = (await pool.query('SELECT id FROM lojas')).rows[0].id;
   L2 = (await fila.criarLoja('Loja 2')).id;
@@ -211,4 +211,34 @@ test('login do dono e limite de códigos errados', () => {
   for (let i = 0; i < 5; i++) auth.registrarErro(99);
   assert.ok(auth.bloqueado(99));
   assert.ok(!auth.bloqueado(98));
+});
+
+test('vídeo: guarda, lê trechos e liga na loja', async () => {
+  const buf = Buffer.from('0123456789abcdef');
+  const v = await fila.salvarVideo('Institucional', 'video/mp4', buf);
+  assert.strictEqual(v.tamanho, 16);
+  assert.strictEqual((await fila.trechoVideo(v.id, 0, 3)).toString(), '0123');
+  assert.strictEqual((await fila.trechoVideo(v.id, 10, 15)).toString(), 'abcdef');
+  const l = await fila.atualizarLoja(L1, { video_id: v.id, video_apos_seg: 90, video_som: true });
+  assert.deepStrictEqual([l.video_id, l.video_apos_seg, l.video_som], [v.id, 90, true]);
+  const cfg = await fila.lojaPorChave(process.env.CHAVE_LOJA || 'teste');
+  assert.strictEqual(cfg.video_id, v.id);
+  // mudar só o nome não mexe no vídeo
+  assert.strictEqual((await fila.atualizarLoja(L1, { nome: 'Sumarézinho' })).video_id, v.id);
+  // tempo mínimo de 15 s
+  assert.strictEqual((await fila.atualizarLoja(L1, { video_apos_seg: 1 })).video_apos_seg, 15);
+  await fila.apagarVideo(v.id);
+  assert.strictEqual((await fila.lojaPorChave(process.env.CHAVE_LOJA || 'teste')).video_id, null);
+});
+
+test('segunda loja criada na primeira vez quando LOJA2_NOME está definido', async () => {
+  await pool.query('DROP TABLE IF EXISTS senhas, estado_fila, operadores, lojas, videos CASCADE');
+  process.env.LOJA_NOME = 'Sumarézinho';
+  process.env.LOJA2_NOME = 'Planalto Verde';
+  await migrar();
+  await migrar();
+  const l = await fila.listarLojas();
+  assert.deepStrictEqual(l.map((x) => x.nome), ['Sumarézinho', 'Planalto Verde']);
+  assert.notStrictEqual(l[0].chave, l[1].chave);
+  delete process.env.LOJA_NOME; delete process.env.LOJA2_NOME;
 });

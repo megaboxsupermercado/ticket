@@ -116,11 +116,21 @@ app.post('/api/dono/lojas', dono, ok(async (req, res) => {
 }));
 app.put('/api/dono/lojas/:id', dono, ok(async (req, res) => {
   const chave = req.body.chave && String(req.body.chave).trim();
-  if (chave && !/^[A-Za-z0-9_-]{6,40}$/.test(chave)) {
-    return res.status(400).json({ erro: 'A chave precisa ter de 6 a 40 letras ou números, sem espaços.' });
+  if (chave && !/^[A-Za-z0-9_-]{4,40}$/.test(chave)) {
+    return res.status(400).json({ erro: 'A chave precisa ter de 4 a 40 letras ou números, sem espaços.' });
   }
   try {
-    res.json(await fila.atualizarLoja(id(req), { nome: req.body.nome && String(req.body.nome).trim().slice(0, 60), chave }));
+    const b = req.body;
+    const loja = await fila.atualizarLoja(id(req), {
+      nome: b.nome && String(b.nome).trim().slice(0, 60),
+      chave,
+      video_id: b.video_id === undefined ? undefined : (Number(b.video_id) || null),
+      video_apos_seg: b.video_apos_seg === undefined ? undefined : Math.round(Number(b.video_apos_seg)),
+      video_som: typeof b.video_som === 'boolean' ? b.video_som : undefined,
+    });
+    res.json(loja);
+    // A TV da loja recarrega a configuração do vídeo na hora.
+    if (loja) io.to(`loja:${loja.id}`).emit('config');
   } catch (e) {
     if (e.code === '23505') return res.status(400).json({ erro: 'Essa chave já é usada por outra loja.' });
     throw e;
@@ -137,6 +147,52 @@ app.put('/api/dono/operadores/:id', dono, ok(async (req, res) => {
 app.delete('/api/dono/operadores/:id', dono, ok(async (req, res) => {
   await fila.desativarOperador(id(req));
   res.json({ ok: true });
+}));
+
+// ----- Vídeos institucionais -----
+const MAX_VIDEO = Number(process.env.MAX_VIDEO_MB || 100) * 1024 * 1024;
+app.get('/api/dono/videos', dono, ok(async (req, res) => res.json(await fila.listarVideos())));
+app.post('/api/dono/videos', dono,
+  express.raw({ type: ['video/mp4', 'video/webm'], limit: MAX_VIDEO }),
+  ok(async (req, res) => {
+    if (!Buffer.isBuffer(req.body) || !req.body.length) {
+      return res.status(400).json({ erro: 'Envie um vídeo MP4 ou WebM.' });
+    }
+    const nome = String(req.query.nome || 'Vídeo').slice(0, 80);
+    res.json(await fila.salvarVideo(nome, req.headers['content-type'], req.body));
+  }));
+app.delete('/api/dono/videos/:id', dono, ok(async (req, res) => {
+  await fila.apagarVideo(id(req));
+  for (const l of await fila.listarLojas()) io.to(`loja:${l.id}`).emit('config');
+  res.json({ ok: true });
+}));
+
+// Toca o vídeo aos pedaços (Range), como um servidor de vídeo comum.
+app.get('/api/videos/:id', ok(async (req, res) => {
+  const vid = Number(req.params.id);
+  const info = await fila.infoVideo(vid);
+  if (!info) return res.status(404).end();
+  res.setHeader('Content-Type', info.tipo);
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  const total = info.tamanho;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  let inicio = 0, fim = total - 1;
+  if (m) {
+    if (m[1] === '' && m[2] !== '') { inicio = Math.max(0, total - Number(m[2])); }
+    else { inicio = Number(m[1] || 0); if (m[2] !== '') fim = Math.min(Number(m[2]), total - 1); }
+    if (inicio > fim || inicio >= total) {
+      res.setHeader('Content-Range', `bytes */${total}`);
+      return res.status(416).end();
+    }
+    // Pedaços de até 4 MB para não pesar na memória do servidor.
+    fim = Math.min(fim, inicio + 4 * 1024 * 1024 - 1);
+    res.status(206);
+    res.setHeader('Content-Range', `bytes ${inicio}-${fim}/${total}`);
+  }
+  res.setHeader('Content-Length', fim - inicio + 1);
+  if (req.method === 'HEAD') return res.end();
+  res.end(await fila.trechoVideo(vid, inicio, fim));
 }));
 
 app.get('/api/dono/aovivo', dono, ok(async (req, res) => res.json(await fila.aoVivo())));
@@ -168,6 +224,16 @@ app.get('/api/dono/planilha', dono, ok(async (req, res) => {
 
 // Endereços antigos continuam funcionando.
 app.get('/relatorios', (req, res) => res.redirect('/dono'));
+
+// Erros de envio (arquivo grande demais, JSON inválido) voltam com mensagem clara.
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ erro: `Arquivo grande demais. O limite é ${Math.round(err.limit / 1048576)} MB.` });
+  }
+  if (err.status && err.status < 500) return res.status(err.status).json({ erro: 'Requisição inválida.' });
+  console.error(err);
+  res.status(500).json({ erro: 'Erro no servidor. Tente de novo.' });
+});
 
 // ----- Tempo real -----
 io.on('connection', async (socket) => {

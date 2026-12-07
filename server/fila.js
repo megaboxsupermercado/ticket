@@ -27,12 +27,14 @@ async function transacao(fn) {
 // ---------- Lojas ----------
 async function lojaPorChave(chave) {
   if (!chave) return null;
-  const { rows } = await pool.query('SELECT id, nome FROM lojas WHERE chave = $1', [String(chave)]);
+  const { rows } = await pool.query(
+    'SELECT id, nome, video_id, video_apos_seg, video_som FROM lojas WHERE chave = $1', [String(chave)]
+  );
   return rows[0] || null;
 }
 
 async function listarLojas() {
-  const { rows } = await pool.query('SELECT id, nome, chave FROM lojas ORDER BY id');
+  const { rows } = await pool.query('SELECT id, nome, chave, video_id, video_apos_seg, video_som FROM lojas ORDER BY id');
   return rows;
 }
 
@@ -43,13 +45,52 @@ async function criarLoja(nome) {
   return rows[0];
 }
 
-async function atualizarLoja(id, { nome, chave }) {
+async function atualizarLoja(id, { nome, chave, video_id, video_apos_seg, video_som }) {
   const { rows } = await pool.query(
-    `UPDATE lojas SET nome = COALESCE($2, nome), chave = COALESCE($3, chave)
-      WHERE id = $1 RETURNING id, nome, chave`,
-    [id, nome || null, chave || null]
+    `UPDATE lojas SET nome = COALESCE($2, nome), chave = COALESCE($3, chave),
+            video_id = CASE WHEN $4::boolean THEN $5::int ELSE video_id END,
+            video_apos_seg = COALESCE($6, video_apos_seg),
+            video_som = COALESCE($7, video_som)
+      WHERE id = $1 RETURNING id, nome, chave, video_id, video_apos_seg, video_som`,
+    [
+      id, nome || null, chave || null,
+      video_id !== undefined, video_id || null,
+      Number.isInteger(video_apos_seg) ? Math.min(Math.max(video_apos_seg, 15), 3600) : null,
+      typeof video_som === 'boolean' ? video_som : null,
+    ]
   );
   return rows[0] || null;
+}
+
+// ---------- Vídeos institucionais ----------
+async function salvarVideo(nome, tipo, buf) {
+  const { rows } = await pool.query(
+    'INSERT INTO videos (nome, tipo, tamanho, dados) VALUES ($1, $2, $3, $4) RETURNING id, nome, tamanho',
+    [nome, tipo, buf.length, buf]
+  );
+  return rows[0];
+}
+
+async function listarVideos() {
+  const { rows } = await pool.query('SELECT id, nome, tipo, tamanho, criado_em FROM videos ORDER BY id DESC');
+  return rows;
+}
+
+async function apagarVideo(id) {
+  await pool.query('DELETE FROM videos WHERE id = $1', [id]);
+}
+
+async function infoVideo(id) {
+  const { rows } = await pool.query('SELECT tipo, tamanho FROM videos WHERE id = $1', [id]);
+  return rows[0] || null;
+}
+
+// Lê só o trecho pedido (inicio e fim inclusivos), para o vídeo tocar sem baixar tudo de uma vez.
+async function trechoVideo(id, inicio, fim) {
+  const { rows } = await pool.query('SELECT substring(dados FROM $2 FOR $3) AS parte FROM videos WHERE id = $1', [
+    id, inicio + 1, fim - inicio + 1,
+  ]);
+  return rows[0] ? rows[0].parte : null;
 }
 
 // ---------- Operadores ----------
@@ -335,6 +376,7 @@ async function listaSenhas(lojaId, de, ate) {
 
 module.exports = {
   codigo, lojaPorChave, listarLojas, criarLoja, atualizarLoja,
+  salvarVideo, listarVideos, apagarVideo, infoVideo, trechoVideo,
   listarOperadores, criarOperador, atualizarOperador, desativarOperador, fotoOperador, operadorPorCodigo,
   emitir, chamarProxima, repetir, finalizar, ausente, fecharDiasAnteriores,
   estadoPainel, estadoBalcao, aoVivo, relatorio, listaSenhas,

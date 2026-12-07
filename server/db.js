@@ -64,6 +64,18 @@ async function migrar() {
       PRIMARY KEY (loja_id, dia)
     );
     DROP TABLE IF EXISTS estado_dia;
+
+    CREATE TABLE IF NOT EXISTS videos (
+      id        SERIAL PRIMARY KEY,
+      nome      TEXT        NOT NULL,
+      tipo      TEXT        NOT NULL,
+      tamanho   INTEGER     NOT NULL,
+      dados     BYTEA       NOT NULL,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    ALTER TABLE lojas ADD COLUMN IF NOT EXISTS video_id INTEGER REFERENCES videos(id) ON DELETE SET NULL;
+    ALTER TABLE lojas ADD COLUMN IF NOT EXISTS video_apos_seg INTEGER NOT NULL DEFAULT 120;
+    ALTER TABLE lojas ADD COLUMN IF NOT EXISTS video_som BOOLEAN NOT NULL DEFAULT false;
   `);
 
   // Primeira loja: usa a CHAVE_LOJA antiga para que o totem e a TV já instalados continuem funcionando.
@@ -75,6 +87,10 @@ async function migrar() {
       process.env.CHAVE_LOJA || 'teste',
     ]);
     primeira = r.rows[0].id;
+    // Segunda loja criada junto na primeira vez, se configurada.
+    if (process.env.LOJA2_NOME) {
+      await pool.query('INSERT INTO lojas (nome, chave) VALUES ($1, $2)', [process.env.LOJA2_NOME, novaChave()]);
+    }
   }
   await pool.query('UPDATE senhas SET loja_id = $1 WHERE loja_id IS NULL', [primeira]);
   await pool.query(`

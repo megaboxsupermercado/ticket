@@ -140,6 +140,15 @@
     <!-- LOJAS -->
     <section id="aba-lojas" class="oculto" style="display:grid;gap:16px">
       <div id="lojas" style="display:grid;gap:16px"></div>
+      <div class="bloco cartao" style="display:grid;gap:10px">
+        <h2 style="margin:0">Vídeos institucionais</h2>
+        <span class="muted" style="font-size:.9rem">Envie um vídeo MP4 (até 100 MB) e escolha acima em qual loja ele passa. Ele aparece na TV quando ficar um tempo sem chamadas e para sozinho quando uma senha é chamada.</span>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <label class="btn" style="cursor:pointer">Enviar vídeo<input type="file" id="arquivoVideo" accept="video/mp4,video/webm" style="display:none"></label>
+          <span id="progressoVideo" class="muted" style="font-weight:600"></span>
+        </div>
+        <table id="tabVideos"></table>
+      </div>
       <form class="barra cartao" id="formLoja">
         <label class="muted" style="font-weight:600;flex:1">Nova loja
           <input id="novaLoja" placeholder="Nome da loja" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px" required></label>
@@ -185,7 +194,7 @@
     aba = nova;
     document.querySelectorAll('#abas button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === nova));
     ['vivo', 'relatorios', 'operadores', 'lojas'].forEach((a) => el('aba-' + a).classList.toggle('oculto', a !== nova));
-    ({ vivo: carregarVivo, relatorios: carregarRelatorio, operadores: carregarOps, lojas: renderLojas })[nova]();
+    ({ vivo: carregarVivo, relatorios: carregarRelatorio, operadores: carregarOps, lojas: abrirLojas })[nova]();
   }
   el('abas').addEventListener('click', (ev) => ev.target.dataset.aba && trocarAba(ev.target.dataset.aba));
 
@@ -355,7 +364,52 @@
     } catch (e) { el('erroOp').textContent = e.message; }
   });
 
+  // ----- Vídeos -----
+  let videos = [];
+  const mb = (b) => (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+  async function carregarVideos() {
+    videos = await api('/api/dono/videos');
+    el('tabVideos').innerHTML = videos.length
+      ? '<tr><th>Vídeo</th><th>Tamanho</th><th>Em uso</th><th></th></tr>' + videos.map((v) => `<tr><td>${esc(v.nome)}</td><td>${mb(v.tamanho)}</td>
+          <td>${esc(lojas.filter((l) => l.video_id === v.id).map((l) => l.nome).join(', ') || '–')}</td>
+          <td><button class="btn vermelho" style="padding:6px 10px;font-size:.85rem" data-apagar-video="${v.id}">Apagar</button></td></tr>`).join('')
+      : '<tr><td class="muted">Nenhum vídeo enviado ainda.</td></tr>';
+  }
+  el('arquivoVideo').addEventListener('change', () => {
+    const arq = el('arquivoVideo').files[0];
+    el('arquivoVideo').value = '';
+    if (!arq) return;
+    if (arq.size > 100 * 1048576) return mostrarErro(new Error('O vídeo tem mais de 100 MB. Exporte em resolução menor (720p ou 1080p) e tente de novo.'));
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/dono/videos?nome=' + encodeURIComponent(arq.name.replace(/\.[^.]+$/, '')));
+    xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+    xhr.setRequestHeader('Content-Type', arq.type || 'video/mp4');
+    xhr.upload.onprogress = (e) => e.lengthComputable && (el('progressoVideo').textContent = 'Enviando... ' + Math.round(e.loaded / e.total * 100) + '%');
+    xhr.onload = async () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        el('progressoVideo').textContent = 'Vídeo enviado. Agora escolha a loja acima e clique em Salvar.';
+        await carregarVideos(); renderLojas();
+      } else {
+        el('progressoVideo').textContent = '';
+        let msg = 'Não foi possível enviar o vídeo.';
+        try { msg = JSON.parse(xhr.responseText).erro || msg; } catch {}
+        mostrarErro(new Error(msg));
+      }
+    };
+    xhr.onerror = () => { el('progressoVideo').textContent = ''; mostrarErro(new Error('Falha de conexão ao enviar o vídeo.')); };
+    xhr.send(arq);
+  });
+  el('tabVideos').addEventListener('click', async (ev) => {
+    const vid = ev.target.dataset.apagarVideo;
+    if (!vid || !confirm('Apagar este vídeo? As TVs que usam ele deixam de mostrar vídeo.')) return;
+    try { await api('/api/dono/videos/' + vid, { metodo: 'DELETE' }); await carregarLojas(); await carregarVideos(); renderLojas(); } catch (e) { mostrarErro(e); }
+  });
+
   // ----- Lojas -----
+  async function abrirLojas() {
+    try { await carregarVideos(); } catch (e) { mostrarErro(e); }
+    renderLojas();
+  }
   function renderLojas() {
     const base = location.origin;
     el('lojas').innerHTML = lojas.map((l) => {
@@ -366,6 +420,12 @@
           <label class="muted" style="font-weight:600">Nome<input name="nome" value="${esc(l.nome)}" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px"></label>
           <label class="muted" style="font-weight:600">Chave da loja<input name="chave" value="${esc(l.chave)}" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px"></label>
           <button class="btn" type="submit">Salvar</button>
+        </div>
+        <div class="campos" style="grid-template-columns:2fr 1fr auto">
+          <label class="muted" style="font-weight:600">Vídeo na TV<select name="video_id" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px">
+            <option value="">Nenhum</option>${videos.map((v) => `<option value="${v.id}" ${v.id === l.video_id ? 'selected' : ''}>${esc(v.nome)}</option>`).join('')}</select></label>
+          <label class="muted" style="font-weight:600">Mostrar após (min sem chamadas)<input name="video_apos" type="number" min="0.5" max="60" step="0.5" value="${(l.video_apos_seg || 120) / 60}" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px"></label>
+          <label class="muted" style="font-weight:600;display:flex;gap:6px;align-items:center;padding-bottom:10px"><input name="video_som" type="checkbox" ${l.video_som ? 'checked' : ''}> Com som</label>
         </div>
         <div class="ok"></div>
         <div class="links">
@@ -387,9 +447,15 @@
     ev.preventDefault();
     const f = ev.target, ok = f.querySelector('.ok');
     try {
-      await api('/api/dono/lojas/' + f.dataset.loja, { metodo: 'PUT', corpo: { nome: f.nome.value, chave: f.chave.value } });
-      await carregarLojas(); renderLojas();
-      document.querySelector(`[data-loja="${f.dataset.loja}"] .ok`).textContent = 'Salvo.';
+      await api('/api/dono/lojas/' + f.dataset.loja, { metodo: 'PUT', corpo: {
+        nome: f.nome.value,
+        chave: f.chave.value !== f.chave.defaultValue ? f.chave.value : undefined,
+        video_id: f.video_id.value ? Number(f.video_id.value) : null,
+        video_apos_seg: Math.round(Number(f.video_apos.value || 2) * 60),
+        video_som: f.video_som.checked,
+      } });
+      await carregarLojas(); await carregarVideos(); renderLojas();
+      document.querySelector(`[data-loja="${f.dataset.loja}"] .ok`).textContent = 'Salvo. A TV desta loja já recebeu a mudança.';
     } catch (e) { ok.textContent = ''; mostrarErro(e); }
   });
   el('formLoja').addEventListener('submit', async (ev) => {

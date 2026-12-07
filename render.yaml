@@ -20,6 +20,10 @@ services:
         generateValue: true
       - key: SENHA_DONO
         sync: false
+      - key: LOJA_NOME
+        value: "Sumarézinho"
+      - key: LOJA2_NOME
+        value: "Planalto Verde"
       - key: NORMAIS_POR_PREFERENCIAL
         value: "2"
 
