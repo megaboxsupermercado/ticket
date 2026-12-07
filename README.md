@@ -63,8 +63,9 @@ Use o mesmo APK do totem (não precisa de Fully Kiosk nem de outro navegador).
 1. Instale o APK na TV (pelo pendrive, com um gerenciador de arquivos, ou pelo app *Send Files to TV*). Permita "fontes desconhecidas".
 2. Abra **Senhas Açougue**, escolha **TV (painel de chamada)**, informe o endereço do sistema e a chave da loja e clique em **Salvar**.
 3. Clique em **Liberar abrir sozinho ao ligar** e ative *Sobrepor a outros apps* para o app abrir quando a TV ligar.
-4. Para voltar à configuração: aperte **VOLTAR 5 vezes seguidas** no controle remoto (ou o botão MENU, se houver).
-5. A voz usa o leitor de texto do Android: confira se a voz em português está instalada em *Configurações > Idioma > Saída de texto para fala*.
+4. **TV em pé (vertical):** na mesma configuração, em *Posição da TV*, escolha **Em pé (girar à direita)** ou **Em pé (girar à esquerda)**, conforme o lado em que a TV foi pendurada. A tela muda para o layout vertical. Num navegador comum, use `?girar=90` ou `?girar=270` no endereço do painel.
+5. Para voltar à configuração: aperte **VOLTAR 5 vezes seguidas** no controle remoto (ou o botão MENU, se houver).
+6. A voz usa o leitor de texto do Android: confira se a voz em português está instalada em *Configurações > Idioma > Saída de texto para fala*.
 
 ## Variáveis de ambiente
 

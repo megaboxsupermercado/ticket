@@ -92,6 +92,9 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
+            // Nunca escurecer as telas (algumas TVs aplicam "modo escuro" nas páginas e estragam as cores da marca).
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT in 29..32) settings.forceDark = android.webkit.WebSettings.FORCE_DARK_OFF
             setBackgroundColor(Color.parseColor("#FFC300"))
             isLongClickable = false
             setOnLongClickListener { true }
@@ -174,8 +177,9 @@ class MainActivity : Activity() {
     private fun carregar() {
         val servidor = prefs.getString("servidor", "")!!.trimEnd('/')
         val chave = prefs.getString("chave", "")!!
-        val tela = if (modo == "tv") "painel" else "totem"
-        web.loadUrl("$servidor/$tela?chave=" + Uri.encode(chave))
+        val url = if (modo == "tv") "$servidor/painel?chave=" + Uri.encode(chave) + "&girar=" + prefs.getString("girar", "0")
+                  else "$servidor/totem?chave=" + Uri.encode(chave)
+        web.loadUrl(url)
     }
 
     private fun contarToqueCanto() {
@@ -198,6 +202,19 @@ class MainActivity : Activity() {
         val rTv = RadioButton(this).apply { id = View.generateViewId(); text = "TV (painel de chamada)" }
         grupo.addView(rTotem); grupo.addView(rTv)
         grupo.check(if (modo == "tv") rTv.id else rTotem.id)
+
+        val tituloGirar = TextView(this).apply { text = "Posição da TV:"; setPadding(0, 16, 0, 0) }
+        val grupoGirar = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
+        val opcoesGirar = listOf("0" to "Deitada (normal)", "90" to "Em pé (girar à direita)", "270" to "Em pé (girar à esquerda)")
+            .map { (v, t) -> v to RadioButton(this).apply { id = View.generateViewId(); text = t } }
+        opcoesGirar.forEach { grupoGirar.addView(it.second) }
+        val girarAtual = prefs.getString("girar", "0")
+        grupoGirar.check((opcoesGirar.firstOrNull { it.first == girarAtual } ?: opcoesGirar[0]).second.id)
+        fun mostrarGirar() {
+            val v = if (grupo.checkedRadioButtonId == rTv.id) View.VISIBLE else View.GONE
+            tituloGirar.visibility = v; grupoGirar.visibility = v
+        }
+        grupo.setOnCheckedChangeListener { _, _ -> mostrarGirar() }
 
         val servidor = EditText(this).apply {
             hint = "Endereço do sistema (ex.: https://senhas.exemplo.com)"
@@ -229,7 +246,8 @@ class MainActivity : Activity() {
                 }
             }
         }
-        caixa.addView(grupo); caixa.addView(servidor); caixa.addView(chave); caixa.addView(info); caixa.addView(liberar)
+        mostrarGirar()
+        caixa.addView(grupo); caixa.addView(tituloGirar); caixa.addView(grupoGirar); caixa.addView(servidor); caixa.addView(chave); caixa.addView(info); caixa.addView(liberar)
 
         val dlg = AlertDialog.Builder(this)
             .setTitle("Configurar app de senhas")
@@ -238,6 +256,7 @@ class MainActivity : Activity() {
             .setPositiveButton("Salvar") { _, _ ->
                 prefs.edit()
                     .putString("modo", if (grupo.checkedRadioButtonId == rTv.id) "tv" else "totem")
+                    .putString("girar", opcoesGirar.firstOrNull { it.second.id == grupoGirar.checkedRadioButtonId }?.first ?: "0")
                     .putString("servidor", servidor.text.toString().trim())
                     .putString("chave", chave.text.toString().trim()).apply()
                 if (modo == "tv") {
