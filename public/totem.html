@@ -11,6 +11,7 @@
   .topo { padding: 3vmin 5vmin; text-align: center; width: min(92vw, 900px); }
   .topo .logo { width: min(60vmin, 520px); margin: 0 auto; }
   .topo h1 { margin: 2vmin 0 0; font-size: clamp(1.6rem, 5vmin, 3.2rem); letter-spacing: .04em; }
+  .topo .loja { font-weight: 700; color: var(--azul); }
   .topo p { margin: .5vmin 0 0; font-size: clamp(1rem, 3vmin, 1.8rem); color: var(--cinza); }
   .botoes { display: flex; gap: 4vmin; width: min(92vw, 900px); }
   @media (orientation: portrait) { .botoes { flex-direction: column; } }
@@ -46,6 +47,7 @@
   <div class="topo cartao">
     <img class="logo" src="/img/logo.png" alt="Megabox Supermercado">
     <h1>AÇOUGUE</h1>
+    <p class="loja" id="nomeLoja"></p>
     <p>Toque para retirar sua senha</p>
   </div>
 
@@ -65,6 +67,7 @@
   <div id="ticket">
     <img src="/img/logo.png" alt="">
     <div class="setor">AÇOUGUE</div>
+    <div class="t" id="tkLoja"></div>
     <div class="t" id="tkTipo"></div>
     <div class="cod" id="tkCod"></div>
     <div class="t" id="tkData"></div>
@@ -77,6 +80,10 @@
   const botoes = document.querySelectorAll('.tipo');
   const status = document.getElementById('status');
   if (!chave) status.textContent = 'Configure a chave da loja no endereço (?chave=...)';
+  Senhas.api('/api/loja', { chave }).then((l) => {
+    document.getElementById('nomeLoja').textContent = l.nome;
+    document.getElementById('tkLoja').textContent = l.nome;
+  }).catch(() => {});
 
   function imprimir(s) {
     const d = new Date(s.emitida_em);

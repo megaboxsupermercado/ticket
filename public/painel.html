@@ -6,54 +6,110 @@
 <title>Painel · Senhas do Açougue</title>
 <link rel="stylesheet" href="/css/base.css">
 <style>
-  body { overflow: hidden; display: grid; grid-template-columns: 1fr 34vw; gap: 3vmin; padding: 3vmin; height: 100vh; }
-  .principal { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 3vmin; }
-  .rotulo { font-size: 6vmin; font-weight: 800; letter-spacing: .12em; margin: 0; }
-  .tipo { font-size: 4.2vmin; font-weight: 700; margin: 1vmin 0 0; padding: .6vmin 3vmin; border-radius: 999px; }
+  body { overflow: hidden; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+  /* Barra superior */
+  .topo { display: flex; align-items: center; gap: 2.5vmin; background: var(--azul); color: var(--branco);
+          padding: 1.4vmin 3vmin; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
+  .topo .marca { background: var(--branco); border-radius: 1.6vmin; padding: .8vmin 1.6vmin; display: flex; }
+  .topo .marca img { height: 8vmin; }
+  .topo h1 { margin: 0; font-size: 4.6vmin; letter-spacing: .14em; font-weight: 900; }
+  .topo .loja { font-size: 2.4vmin; opacity: .85; font-weight: 600; letter-spacing: .04em; }
+  .topo .relogio { margin-left: auto; text-align: right; font-size: 6vmin; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .topo .relogio small { display: block; font-size: 2vmin; font-weight: 500; opacity: .85; margin-top: .6vmin; }
+
+  /* Área central */
+  .meio { display: grid; grid-template-columns: 1fr 30vw; gap: 2.4vmin; padding: 2.4vmin; min-height: 0; }
+  .atual { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+  .atual .faixa { background: var(--amarelo); color: var(--azul); text-align: center; font-size: 3.6vmin; font-weight: 900;
+                  letter-spacing: .3em; padding: 1.2vmin; border-bottom: .6vmin solid var(--azul); }
+  .atual .corpo { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; padding: 2vmin 3vmin; gap: 2vmin; }
+  .senha { text-align: center; }
+  .senha .codigo { font-size: 23vmin; font-weight: 900; line-height: .95; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .senha .tipo { display: inline-block; margin-top: 1.4vmin; font-size: 3.4vmin; font-weight: 800; padding: .6vmin 3vmin; border-radius: 999px; }
   .tipo.N { background: var(--azul); color: var(--branco); }
-  .tipo.P { background: var(--amarelo); color: var(--azul); border: 3px solid var(--azul); }
-  .codigo { font-size: 30vmin; font-weight: 900; line-height: 1; margin: 2vmin 0; color: var(--azul); font-variant-numeric: tabular-nums; }
-  .vazio { font-size: 5vmin; color: var(--cinza); }
-  .lateral { display: grid; grid-template-rows: auto 1fr auto; gap: 3vmin; min-height: 0; }
-  .marca { padding: 2.5vmin; text-align: center; }
-  .marca .logo { margin: 0 auto; max-height: 20vh; }
-  .marca h2 { margin: 1vmin 0 0; font-size: 4vmin; letter-spacing: .1em; }
-  .ultimas { padding: 2.5vmin 3vmin; overflow: hidden; }
-  .ultimas h3 { margin: 0 0 1.5vmin; font-size: 3.2vmin; color: var(--cinza); text-transform: uppercase; letter-spacing: .08em; }
-  .ultimas ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .8vmin; }
-  .ultimas li { display: flex; justify-content: space-between; align-items: baseline; font-size: 5vmin; font-weight: 800;
-                border-bottom: 2px solid #e5ebf0; padding-bottom: .8vmin; }
-  .ultimas li small { font-size: 2.6vmin; font-weight: 600; color: var(--cinza); }
-  .relogio { padding: 2vmin; text-align: center; font-size: 6vmin; font-weight: 800; background: var(--azul); color: var(--branco); }
-  .relogio small { display: block; font-size: 2.4vmin; font-weight: 500; opacity: .85; }
-  @keyframes pisca { 0%, 100% { background: var(--branco); } 50% { background: var(--amarelo); } }
-  .chamando { animation: pisca .5s ease-in-out 6; }
-  .ativar { position: fixed; inset: 0; background: rgba(0, 53, 97, .9); color: var(--branco); display: flex;
+  .tipo.P { background: var(--amarelo); color: var(--azul); border: .4vmin solid var(--azul); }
+  .quem { text-align: center; border-left: .4vmin dashed #d4dde5; padding-left: 2vmin; }
+  .quem small { display: block; font-size: 2.6vmin; color: var(--cinza); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .quem .avatar { width: 30vmin; height: 30vmin; font-size: 10vmin; border-width: 1vmin; border-color: var(--amarelo);
+                  margin: 1.6vmin auto; display: flex; box-shadow: 0 1vmin 3vmin rgba(0,53,97,.25); }
+  .quem .nome { font-size: 5vmin; font-weight: 900; line-height: 1.1; }
+  .vazio { grid-column: 1 / -1; text-align: center; font-size: 4.4vmin; color: var(--cinza); font-weight: 700; }
+
+  /* Últimas chamadas */
+  .ultimas { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+  .ultimas h2 { margin: 0; background: var(--azul); color: var(--branco); font-size: 2.6vmin; letter-spacing: .12em;
+                text-transform: uppercase; padding: 1.6vmin 2.4vmin; }
+  .ultimas ol { list-style: none; margin: 0; padding: 1vmin 2vmin; display: grid; align-content: start; gap: .4vmin; }
+  .ultimas li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.6vmin; padding: 1.3vmin 0;
+                border-bottom: .3vmin solid #e5ebf0; }
+  .ultimas li:last-child { border-bottom: 0; }
+  .ultimas .avatar { width: 8vmin; height: 8vmin; font-size: 3vmin; border-color: #e5ebf0; }
+  .ultimas .cod { font-size: 5.4vmin; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ultimas .op { font-size: 2.2vmin; color: var(--cinza); font-weight: 600; }
+  .ultimas .hora { font-size: 2.4vmin; color: var(--cinza); font-weight: 700; }
+
+  /* Rodapé */
+  .rodape { display: flex; align-items: center; gap: 3vmin; background: var(--azul-escuro); color: var(--branco);
+            padding: 1.4vmin 3vmin; font-size: 2.8vmin; font-weight: 700; }
+  .rodape b { color: var(--amarelo); font-size: 3.4vmin; }
+  .rodape .msg { margin-left: auto; opacity: .9; }
+
+  /* Anúncio em tela cheia a cada chamada */
+  .anuncio { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 6vmin;
+             background: radial-gradient(circle at 50% 40%, var(--azul) 0%, var(--azul-escuro) 75%); color: var(--branco);
+             opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .anuncio.ativo { opacity: 1; }
+  .anuncio .bloco { text-align: center; transform: scale(.85); transition: transform .45s cubic-bezier(.2,1.4,.4,1); }
+  .anuncio.ativo .bloco { transform: scale(1); }
+  .anuncio small { display: block; font-size: 4.4vmin; letter-spacing: .3em; font-weight: 800; color: var(--amarelo); }
+  .anuncio .codigo { font-size: 34vmin; font-weight: 900; line-height: .95; font-variant-numeric: tabular-nums; }
+  .anuncio .tipo { font-size: 4vmin; font-weight: 800; padding: .6vmin 3vmin; border-radius: 999px; display: inline-block; }
+  .anuncio .quem { border: 0; padding: 0; }
+  .anuncio .quem small { color: var(--branco); opacity: .85; letter-spacing: .1em; font-size: 3.2vmin; }
+  .anuncio .quem .avatar { width: 40vmin; height: 40vmin; font-size: 14vmin; }
+  .anuncio .quem .nome { color: var(--branco); font-size: 6vmin; }
+  .anuncio .balcao { margin-top: 2vmin; font-size: 3.6vmin; font-weight: 700; }
+
+  /* Vídeo institucional nos momentos sem chamadas */
+  .video { position: fixed; inset: 0; z-index: 8; width: 100vw; height: 100vh; object-fit: contain; background: #000; }
+
+  .ativar { position: fixed; inset: 0; z-index: 20; background: rgba(0, 53, 97, .92); color: var(--branco); display: flex;
             align-items: center; justify-content: center; font-size: 5vmin; font-weight: 700; text-align: center; padding: 5vmin; cursor: pointer; }
-  .offline { position: fixed; left: 50%; top: 2vmin; transform: translateX(-50%); background: var(--vermelho); color: #fff;
+  .offline { position: fixed; left: 50%; top: 2vmin; z-index: 30; transform: translateX(-50%); background: var(--vermelho); color: #fff;
              padding: 1vmin 3vmin; border-radius: 999px; font-size: 2.4vmin; font-weight: 700; }
 </style>
 </head>
 <body>
-  <section class="principal cartao" id="principal">
-    <p class="rotulo">SENHA</p>
-    <div class="codigo" id="codigo">---</div>
-    <p class="tipo oculto" id="tipo"></p>
-    <p class="vazio" id="vazio">Aguardando a primeira chamada</p>
-  </section>
-
-  <aside class="lateral">
-    <div class="marca cartao">
-      <img class="logo" src="/img/logo.png" alt="Megabox Supermercado">
-      <h2>AÇOUGUE</h2>
+  <header class="topo">
+    <div class="marca"><img src="/img/logo.png" alt="Megabox Supermercado"></div>
+    <div>
+      <h1>AÇOUGUE</h1>
+      <div class="loja" id="nomeLoja"></div>
     </div>
-    <div class="ultimas cartao">
-      <h3>Últimas chamadas</h3>
+    <div class="relogio" id="relogio"></div>
+  </header>
+
+  <main class="meio">
+    <section class="atual cartao">
+      <div class="faixa">SENHA CHAMADA</div>
+      <div class="corpo" id="atual">
+        <p class="vazio">Aguardando a primeira chamada do dia</p>
+      </div>
+    </section>
+    <aside class="ultimas cartao">
+      <h2>Últimas chamadas</h2>
       <ol id="ultimas"></ol>
-    </div>
-    <div class="relogio cartao" id="relogio"></div>
-  </aside>
+    </aside>
+  </main>
 
+  <footer class="rodape">
+    <span>Aguardando: <b id="espN">0</b> normais · <b id="espP">0</b> preferenciais</span>
+    <span class="msg">Retire sua senha no totem e acompanhe por aqui</span>
+  </footer>
+
+  <video class="video oculto" id="video" playsinline loop preload="auto"></video>
+  <div class="anuncio" id="anuncio"></div>
   <div class="ativar oculto" id="ativar">Toque na tela uma vez para ativar o som do painel</div>
   <div class="offline oculto" id="offline">Sem conexão com o servidor</div>
 
@@ -62,24 +118,73 @@
 <script>
   const chave = Senhas.chaveLoja();
   const el = (id) => document.getElementById(id);
+  const esc = Senhas.esc;
   const TZ = { timeZone: 'America/Sao_Paulo' };
   const hora = (t) => new Date(t).toLocaleTimeString('pt-BR', { ...TZ, hour: '2-digit', minute: '2-digit' });
+  const nomeTipo = (t) => (t === 'P' ? 'PREFERENCIAL' : 'NORMAL');
+
+  // ----- Configuração da loja e vídeo institucional -----
+  let cfg = {}, ultimaAtividade = Date.now(), videoAtivo = false;
+  const video = el('video');
+
+  async function carregarConfig() {
+    try {
+      cfg = await Senhas.api('/api/loja', { chave });
+      el('nomeLoja').textContent = cfg.nome;
+      const src = cfg.video_id ? '/api/videos/' + cfg.video_id : '';
+      if (video.dataset.src !== src) {
+        esconderVideo();
+        video.dataset.src = src;
+        if (src) video.src = src; else video.removeAttribute('src');
+        video.load();
+      }
+      video.muted = !cfg.video_som;
+      if (!cfg.video_id) esconderVideo();
+    } catch (e) { console.error(e); }
+  }
+
+  function mostrarVideo() {
+    videoAtivo = true;
+    video.classList.remove('oculto');
+    video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
+  }
+  function esconderVideo() {
+    videoAtivo = false;
+    video.pause();
+    video.classList.add('oculto');
+  }
+  // Depois de alguns minutos sem chamadas, entra o vídeo; ele continua de onde parou na próxima vez.
+  setInterval(() => {
+    if (cfg.video_id && !videoAtivo && !anunciando && Date.now() - ultimaAtividade >= (cfg.video_apos_seg || 120) * 1000) {
+      mostrarVideo();
+    }
+  }, 1000);
+  carregarConfig();
 
   function relogio() {
     const d = new Date();
     el('relogio').innerHTML = d.toLocaleTimeString('pt-BR', { ...TZ, hour: '2-digit', minute: '2-digit' }) +
-      '<small>' + d.toLocaleDateString('pt-BR', { ...TZ, weekday: 'long', day: '2-digit', month: 'long' }) + '</small>';
+      '<small>' + d.toLocaleDateString('pt-BR', { ...TZ, weekday: 'long', day: '2-digit', month: 'long' }).replace(/^./, (c) => c.toUpperCase()) + '</small>';
   }
   relogio(); setInterval(relogio, 10000);
 
+  function blocoSenha(a) {
+    return `<div class="senha"><div class="codigo">${esc(a.codigo)}</div><span class="tipo ${a.tipo}">${nomeTipo(a.tipo)}</span></div>`;
+  }
+  function blocoQuem(a) {
+    if (!a.operador) return '';
+    return `<div class="quem"><small>Atendimento com</small>${Senhas.avatar(a)}<div class="nome">${esc(a.operador)}</div></div>`;
+  }
+
   function mostrar(estado) {
     const a = estado.atual;
-    el('codigo').textContent = a ? a.codigo : '---';
-    el('vazio').classList.toggle('oculto', !!a);
-    el('tipo').classList.toggle('oculto', !a);
-    if (a) { el('tipo').textContent = a.tipo === 'P' ? 'PREFERENCIAL' : 'NORMAL'; el('tipo').className = 'tipo ' + a.tipo; }
-    el('ultimas').innerHTML = estado.anteriores.slice(0, 4)
-      .map((s) => `<li>${s.codigo}<small>${hora(s.chamada_em)}</small></li>`).join('');
+    el('atual').innerHTML = a ? blocoSenha(a) + blocoQuem(a) : '<p class="vazio">Aguardando a primeira chamada do dia</p>';
+    el('ultimas').innerHTML = estado.anteriores.slice(0, 4).map((s) => `
+      <li>${Senhas.avatar(s)}
+        <div><div class="cod">${esc(s.codigo)}</div><div class="op">${esc(s.operador || '')}</div></div>
+        <span class="hora">${hora(s.chamada_em)}</span></li>`).join('');
+    el('espN').textContent = estado.espera.N;
+    el('espP').textContent = estado.espera.P;
   }
 
   // ----- Som e voz -----
@@ -91,16 +196,16 @@
   function plim() {
     const ctx = contexto();
     return new Promise((fim) => {
-      [[880, 0], [660, 0.35]].forEach(([f, t]) => {
+      [[784, 0], [988, 0.22], [1175, 0.44]].forEach(([f, t]) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = 'sine'; o.frequency.value = f;
         g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
         g.gain.exponentialRampToValueAtTime(0.6, ctx.currentTime + t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.6);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.7);
         o.connect(g).connect(ctx.destination);
-        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.65);
+        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.75);
       });
-      setTimeout(fim, 1000);
+      setTimeout(fim, 1200);
     });
   }
   let voz = null;
@@ -111,12 +216,19 @@
   if ('speechSynthesis' in window) { escolherVoz(); speechSynthesis.onvoiceschanged = escolherVoz; }
   function falar(texto) {
     return new Promise((fim) => {
+      // No app Android da TV a voz vem do próprio Android (o WebView não tem speechSynthesis).
+      if (window.AndroidVoz) {
+        const t = setTimeout(() => { window.__vozFim = null; fim(); }, 8000);
+        window.__vozFim = () => { clearTimeout(t); window.__vozFim = null; fim(); };
+        try { window.AndroidVoz.falar(texto); } catch (e) { window.__vozFim(); }
+        return;
+      }
       if (!('speechSynthesis' in window)) return fim();
       const u = new SpeechSynthesisUtterance(texto);
       u.lang = 'pt-BR'; u.rate = 0.9; if (voz) u.voice = voz;
       u.onend = fim; u.onerror = fim;
       speechSynthesis.speak(u);
-      setTimeout(fim, 6000);
+      setTimeout(fim, 7000);
     });
   }
 
@@ -128,22 +240,30 @@
     anunciando = true;
     while (filaAnuncios.length) {
       const c = filaAnuncios.shift();
-      const p = el('principal');
-      p.classList.remove('chamando'); void p.offsetWidth; p.classList.add('chamando');
+      el('anuncio').innerHTML = `<div class="bloco"><small>SENHA</small><div class="codigo">${esc(c.codigo)}</div>
+        <span class="tipo ${c.tipo}">${nomeTipo(c.tipo)}</span><div class="balcao">Dirija-se ao balcão do açougue</div></div>` +
+        (c.operador ? `<div class="bloco">${blocoQuem(c)}</div>` : '');
+      el('anuncio').classList.add('ativo');
+      const inicio = Date.now();
       try {
         await plim();
-        const texto = `Senha ${c.tipo === 'P' ? 'preferencial' : 'normal'}, ${c.tipo}, ${c.numero}`;
+        const texto = `Senha ${c.tipo === 'P' ? 'preferencial' : 'normal'}, ${c.tipo}, ${c.numero}` +
+          (c.operador ? `. Atendimento com ${c.operador.split(' ')[0]}` : '');
         await falar(texto);
         await new Promise((r) => setTimeout(r, 400));
         await falar(texto);
       } catch (e) { console.error(e); }
+      await new Promise((r) => setTimeout(r, Math.max(0, 6000 - (Date.now() - inicio))));
+      el('anuncio').classList.remove('ativo');
+      await new Promise((r) => setTimeout(r, 500));
     }
     anunciando = false;
+    ultimaAtividade = Date.now();
   }
 
   function verificarSom() {
-    const ctx = contexto();
-    if (ctx.state === 'suspended') el('ativar').classList.remove('oculto');
+    if (window.AndroidVoz) { contexto().resume(); return; }
+    if (contexto().state === 'suspended') el('ativar').classList.remove('oculto');
   }
   el('ativar').addEventListener('click', () => {
     contexto().resume(); falar(' ');
@@ -154,9 +274,15 @@
   // ----- Conexão em tempo real -----
   const socket = io({ auth: { chave } });
   socket.on('estado', mostrar);
-  socket.on('chamada', (c) => { filaAnuncios.push(c); anunciar(); });
+  socket.on('chamada', (c) => {
+    ultimaAtividade = Date.now();
+    esconderVideo();
+    filaAnuncios.push(c); anunciar();
+  });
+  socket.on('config', carregarConfig);
   socket.on('connect', () => el('offline').classList.add('oculto'));
   socket.on('disconnect', () => el('offline').classList.remove('oculto'));
+  socket.on('connect_error', () => el('offline').classList.remove('oculto'));
 </script>
 </body>
 </html>
