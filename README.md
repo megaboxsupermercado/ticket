@@ -1,21 +1,24 @@
 # Senhas do Açougue · Megabox Supermercado
 
-Sistema de senhas para o açougue: o cliente retira a senha no **totem**, a **TV** chama com som e voz, o atendente controla a fila na **tela do operador** e o dono acompanha tempo de espera e clientes atendidos nos **relatórios**.
+Sistema de senhas para o açougue, com várias lojas: o cliente retira a senha no **totem**, a **TV** chama com som, voz e a foto do atendente, o atendente chama a próxima no **balcão** digitando seu código, e o dono acompanha as lojas em tempo real e os relatórios no **painel do dono**.
 
 | Tela | Endereço | Quem usa |
 | --- | --- | --- |
-| Totem | `/totem?chave=CHAVE_LOJA` (dentro do app Android) | Cliente |
-| Painel | `/painel?chave=CHAVE_LOJA` | TV do açougue |
-| Operador | `/operador` | Atendentes (nome + `SENHA_OPERADOR`) |
-| Relatórios | `/relatorios` | Dono (`SENHA_DONO`) |
+| Totem | `/totem?chave=CHAVE` (dentro do app Android) | Cliente |
+| TV | `/painel?chave=CHAVE` | TV do açougue |
+| Balcão | `/balcao?chave=CHAVE` | Atendentes (código de 4 números a cada chamada) |
+| Painel do dono | `/dono` | Dono (`SENHA_DONO`): ao vivo, relatórios, operadores e lojas |
+
+Cada loja tem sua própria chave. Os endereços prontos de cada loja aparecem no painel do dono, aba **Lojas**.
 
 ## Regras da fila
 
 - Duas filas: Normal (N001, N002...) e Preferencial (P001, P002...). A numeração volta para 001 todo dia (horário de Brasília).
 - **Chamar próxima** alterna as filas: 2 normais, 1 preferencial (`NORMAIS_POR_PREFERENCIAL`). Se uma fila está vazia, chama a outra.
+- Cada loja tem sua fila e numeração. O código do operador vale só na loja dele; 5 códigos errados seguidos bloqueiam o balcão por 1 minuto.
 - **Finalizar atendimento** registra o tempo no balcão. Chamar a próxima sem finalizar encerra a senha anterior automaticamente.
 - **Cliente ausente** marca a senha como ausente. Senhas que ficam esperando até o fim do dia viram desistência.
-- Todo o histórico fica guardado no banco para os relatórios (espera média e máxima, atendimento médio, movimento por horário e planilha para Excel).
+- Todo o histórico fica guardado no banco para os relatórios (por loja, por operador, por dia e por horário, e planilha para Excel).
 
 ## Rodar no computador (para testar)
 
@@ -33,8 +36,9 @@ Testes automáticos: `npm test` (usa o banco de `DATABASE_URL`).
 ## Colocar na internet (Render)
 
 1. Crie uma conta em [render.com](https://render.com) e escolha **New > Blueprint**, apontando para este repositório. O arquivo `render.yaml` cria o servidor e o banco.
-2. Preencha `SENHA_OPERADOR` e `SENHA_DONO` quando o Render pedir. A `CHAVE_LOJA` é gerada sozinha: copie o valor na aba *Environment* do serviço.
-3. O endereço fica parecido com `https://senhas-acougue.onrender.com`.
+2. Preencha `SENHA_DONO` quando o Render pedir. A `CHAVE_LOJA` (chave da primeira loja) é gerada sozinha.
+3. Entre em `/dono` para cadastrar lojas e operadores. As chaves de cada loja ficam na aba **Lojas**.
+4. O endereço fica parecido com `https://senhas-acougue.onrender.com`.
 
 Qualquer outra hospedagem com Node.js e PostgreSQL também serve: basta definir as variáveis do `.env.example`.
 

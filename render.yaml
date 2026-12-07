@@ -18,8 +18,6 @@ services:
         generateValue: true
       - key: SEGREDO_SESSAO
         generateValue: true
-      - key: SENHA_OPERADOR
-        sync: false
       - key: SENHA_DONO
         sync: false
       - key: NORMAIS_POR_PREFERENCIAL

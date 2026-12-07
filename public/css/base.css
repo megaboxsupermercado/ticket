@@ -47,3 +47,8 @@ input { font: inherit; }
 }
 .login h1 { margin: 0; font-size: 1.4rem; }
 .oculto { display: none !important; }
+
+.avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+          object-fit: cover; background: var(--azul); color: var(--branco); font-weight: 800; flex: none;
+          width: 48px; height: 48px; font-size: 18px; border: 3px solid var(--branco); }
+.avatar.sem-foto { background: linear-gradient(135deg, var(--azul), var(--azul-escuro)); }

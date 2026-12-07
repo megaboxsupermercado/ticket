@@ -4,91 +4,211 @@ const { pool, migrar } = require('../server/db');
 const fila = require('../server/fila');
 const auth = require('../server/auth');
 
+let L1, L2, ana, bia, caio;
+const FOTO = 'data:image/png;base64,' + Buffer.from('fakepng').toString('base64');
+
+async function zerarSenhas() {
+  await pool.query('TRUNCATE senhas, estado_fila RESTART IDENTITY');
+}
+
 test.before(async () => {
+  await pool.query('DROP TABLE IF EXISTS senhas, estado_fila, estado_dia, operadores, lojas CASCADE');
   await migrar();
-  await pool.query('TRUNCATE senhas, estado_dia RESTART IDENTITY');
+  L1 = (await pool.query('SELECT id FROM lojas')).rows[0].id;
+  L2 = (await fila.criarLoja('Loja 2')).id;
+  ana = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Ana', codigo: '1111', foto: FOTO })).id, nome: 'Ana' };
+  bia = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Bia', codigo: '2222' })).id, nome: 'Bia' };
+  caio = { id: (await fila.criarOperador({ loja_id: L2, nome: 'Caio', codigo: '1111' })).id, nome: 'Caio' };
 });
 test.after(() => pool.end());
 
-test('numera N e P separadamente, com três dígitos', async () => {
-  const a = await fila.emitir('N');
-  const b = await fila.emitir('P');
-  const c = await fila.emitir('N');
-  assert.deepStrictEqual([a.codigo, b.codigo, c.codigo], ['N001', 'P001', 'N002']);
+test('migração cria a primeira loja com a chave antiga', async () => {
+  const l = await fila.lojaPorChave(process.env.CHAVE_LOJA || 'teste');
+  assert.strictEqual(l.id, L1);
+});
+
+test('migração aproveita um banco da versão anterior', async () => {
+  await pool.query('DROP TABLE IF EXISTS senhas, estado_fila, operadores, lojas CASCADE');
+  await pool.query(`CREATE TABLE senhas (id SERIAL PRIMARY KEY, dia DATE NOT NULL, tipo CHAR(1) NOT NULL,
+    numero INTEGER NOT NULL, codigo TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'aguardando',
+    emitida_em TIMESTAMPTZ NOT NULL DEFAULT now(), chamada_em TIMESTAMPTZ, finalizada_em TIMESTAMPTZ,
+    operador TEXT, chamadas INTEGER NOT NULL DEFAULT 0, UNIQUE (dia, tipo, numero));
+    CREATE TABLE estado_dia (dia DATE PRIMARY KEY, normais_seguidas INTEGER NOT NULL DEFAULT 0);
+    INSERT INTO senhas (dia, tipo, numero, codigo, status, operador, chamada_em) VALUES ('2026-11-20','N',1,'N001','finalizada','Joao','2026-11-20 10:00-03');`);
+  await migrar();
+  await migrar(); // rodar duas vezes não quebra
+  const { rows } = await pool.query('SELECT loja_id, operador FROM senhas');
+  assert.strictEqual(rows.length, 1);
+  assert.ok(rows[0].loja_id);
+  const r = await fila.relatorio(null, '2026-11-20', '2026-11-20');
+  assert.strictEqual(r.porOperador[0].operador, 'Joao');
+  // recria o cenário dos outros testes
+  await pool.query('DROP TABLE IF EXISTS senhas, estado_fila, operadores, lojas CASCADE');
+  await migrar();
+  L1 = (await pool.query('SELECT id FROM lojas')).rows[0].id;
+  L2 = (await fila.criarLoja('Loja 2')).id;
+  ana = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Ana', codigo: '1111', foto: FOTO })).id, nome: 'Ana' };
+  bia = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Bia', codigo: '2222' })).id, nome: 'Bia' };
+  caio = { id: (await fila.criarOperador({ loja_id: L2, nome: 'Caio', codigo: '1111' })).id, nome: 'Caio' };
+});
+
+test('cada loja tem sua própria numeração', async () => {
+  await zerarSenhas();
+  const a = await fila.emitir(L1, 'N');
+  const b = await fila.emitir(L1, 'P');
+  const c = await fila.emitir(L2, 'N');
+  const d = await fila.emitir(L1, 'N');
+  assert.deepStrictEqual([a.codigo, b.codigo, c.codigo, d.codigo], ['N001', 'P001', 'N001', 'N002']);
 });
 
 test('não repete número com muitos toques ao mesmo tempo', async () => {
-  await Promise.all(Array.from({ length: 30 }, () => fila.emitir('P')));
+  await zerarSenhas();
+  await Promise.all(Array.from({ length: 30 }, () => fila.emitir(L1, 'P')));
   const { rows } = await pool.query("SELECT COUNT(*)::int n, COUNT(DISTINCT numero)::int d FROM senhas WHERE tipo='P'");
+  assert.strictEqual(rows[0].n, 30);
   assert.strictEqual(rows[0].n, rows[0].d);
 });
 
-test('alterna 2 normais para 1 preferencial e esvazia a outra fila', async () => {
-  await pool.query('TRUNCATE senhas, estado_dia RESTART IDENTITY');
-  for (const t of ['N', 'N', 'N', 'N', 'P', 'P']) await fila.emitir(t);
+test('alterna 2 normais para 1 preferencial', async () => {
+  await zerarSenhas();
+  for (const t of ['N', 'N', 'N', 'N', 'P', 'P']) await fila.emitir(L1, t);
   const ordem = [];
   for (let i = 0; i < 7; i++) {
-    const s = await fila.chamarProxima('Ana');
+    const s = await fila.chamarProxima(L1, ana);
     ordem.push(s && s.codigo);
   }
   assert.deepStrictEqual(ordem, ['N001', 'N002', 'P001', 'N003', 'N004', 'P002', null]);
 });
 
+test('uma loja não chama senhas da outra', async () => {
+  await zerarSenhas();
+  await fila.emitir(L2, 'N');
+  assert.strictEqual(await fila.chamarProxima(L1, ana), null);
+  assert.strictEqual((await fila.chamarProxima(L2, caio)).codigo, 'N001');
+});
+
+test('código do operador vale só na loja dele', async () => {
+  assert.strictEqual((await fila.operadorPorCodigo(L1, '1111')).nome, 'Ana');
+  assert.strictEqual((await fila.operadorPorCodigo(L2, '1111')).nome, 'Caio');
+  assert.strictEqual(await fila.operadorPorCodigo(L2, '2222'), null);
+  assert.strictEqual(await fila.operadorPorCodigo(L1, 'abcd'), null);
+});
+
+test('não aceita código repetido na mesma loja, mas aceita após desativar', async () => {
+  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: 'Outra', codigo: '2222' }), /código/);
+  const t = await fila.criarOperador({ loja_id: L1, nome: 'Temp', codigo: '9999' });
+  await fila.desativarOperador(t.id);
+  assert.ok(await fila.criarOperador({ loja_id: L1, nome: 'Nova', codigo: '9999' }));
+});
+
+test('valida nome, código e foto', async () => {
+  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: '', codigo: '1234' }), /nome/);
+  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: 'X', codigo: '12' }), /4 números/);
+  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: 'X', codigo: '1235', foto: 'data:text/html;base64,AAAA' }), /Foto/);
+});
+
+test('a chamada guarda o operador e a TV recebe nome e foto', async () => {
+  await zerarSenhas();
+  await fila.emitir(L1, 'N');
+  await fila.chamarProxima(L1, ana);
+  const p = await fila.estadoPainel(L1);
+  assert.strictEqual(p.atual.operador, 'Ana');
+  assert.strictEqual(p.atual.operador_id, ana.id);
+  assert.strictEqual(p.atual.tem_foto, true);
+  const f = await fila.fotoOperador(ana.id);
+  assert.strictEqual(f.foto_tipo, 'image/png');
+});
+
+test('trocar a foto aumenta a versão (para a TV não usar a antiga)', async () => {
+  await fila.atualizarOperador(ana.id, { nome: 'Ana', codigo: '1111', foto: FOTO });
+  const ops = await fila.listarOperadores(L1);
+  assert.strictEqual(ops.find((o) => o.id === ana.id).foto_versao, 2);
+  await fila.atualizarOperador(ana.id, { nome: 'Ana Paula', codigo: '1111' });
+  const o = (await fila.listarOperadores(L1)).find((x) => x.id === ana.id);
+  assert.strictEqual(o.nome, 'Ana Paula');
+  assert.strictEqual(o.foto_versao, 2);
+  assert.strictEqual(o.tem_foto, true);
+});
+
+test('dois operadores atendem ao mesmo tempo e chamar a próxima finaliza só a sua', async () => {
+  await zerarSenhas();
+  for (let i = 0; i < 4; i++) await fila.emitir(L1, 'N');
+  const a1 = await fila.chamarProxima(L1, ana);
+  const b1 = await fila.chamarProxima(L1, bia);
+  assert.notStrictEqual(a1.id, b1.id);
+  await fila.chamarProxima(L1, ana);
+  const { rows } = await pool.query('SELECT id, status FROM senhas WHERE id IN ($1, $2) ORDER BY id', [a1.id, b1.id]);
+  assert.deepStrictEqual(rows.map((r) => r.status), ['finalizada', 'chamada']);
+  const balcao = await fila.estadoBalcao(L1);
+  assert.deepStrictEqual(balcao.atendendo.map((s) => s.operador).sort(), ['Ana Paula', 'Bia']);
+});
+
 test('dois operadores nunca chamam a mesma senha', async () => {
-  await pool.query('TRUNCATE senhas, estado_dia RESTART IDENTITY');
-  for (let i = 0; i < 10; i++) await fila.emitir('N');
-  const r = await Promise.all(['A', 'B', 'C', 'D', 'E'].map((o) => fila.chamarProxima(o)));
-  const cods = r.map((s) => s.codigo);
-  assert.strictEqual(new Set(cods).size, 5);
+  await zerarSenhas();
+  const ops = [];
+  for (let i = 0; i < 5; i++) ops.push({ id: (await fila.criarOperador({ loja_id: L2, nome: 'Op' + i, codigo: '50' + i + '0' })).id });
+  for (let i = 0; i < 10; i++) await fila.emitir(L2, 'N');
+  const r = await Promise.all(ops.map((o) => fila.chamarProxima(L2, o)));
+  assert.strictEqual(new Set(r.map((s) => s.codigo)).size, 5);
 });
 
-test('finalizar, ausente e repetir só valem para a senha do próprio operador', async () => {
-  await pool.query('TRUNCATE senhas, estado_dia RESTART IDENTITY');
-  await fila.emitir('N'); await fila.emitir('N');
-  const s = await fila.chamarProxima('Ana');
-  assert.strictEqual(await fila.finalizar(s.id, 'Bia'), null);
-  assert.strictEqual((await fila.repetir(s.id, 'Ana')).chamadas, 2);
-  assert.strictEqual((await fila.finalizar(s.id, 'Ana')).status, 'finalizada');
-  const s2 = await fila.chamarProxima('Ana');
-  assert.strictEqual((await fila.ausente(s2.id, 'Ana')).status, 'ausente');
-});
-
-test('chamar a próxima finaliza a senha anterior do operador', async () => {
-  await pool.query('TRUNCATE senhas, estado_dia RESTART IDENTITY');
-  await fila.emitir('N'); await fila.emitir('N');
-  const a = await fila.chamarProxima('Ana');
-  await fila.chamarProxima('Ana');
-  const { rows } = await pool.query('SELECT status, finalizada_em FROM senhas WHERE id = $1', [a.id]);
-  assert.strictEqual(rows[0].status, 'finalizada');
-  assert.ok(rows[0].finalizada_em);
+test('finalizar, ausente e repetir só valem na loja certa', async () => {
+  await zerarSenhas();
+  await fila.emitir(L1, 'N'); await fila.emitir(L1, 'N');
+  const s = await fila.chamarProxima(L1, ana);
+  assert.strictEqual(await fila.finalizar(L2, s.id), null);
+  assert.strictEqual((await fila.repetir(L1, s.id)).chamadas, 2);
+  assert.strictEqual((await fila.finalizar(L1, s.id)).status, 'finalizada');
+  const s2 = await fila.chamarProxima(L1, ana);
+  assert.strictEqual((await fila.ausente(L1, s2.id)).status, 'ausente');
 });
 
 test('senhas esperando de dias anteriores viram desistência', async () => {
-  await pool.query('TRUNCATE senhas, estado_dia RESTART IDENTITY');
-  await pool.query("INSERT INTO senhas (dia, tipo, numero, codigo) VALUES (CURRENT_DATE - 2, 'N', 1, 'N001')");
+  await zerarSenhas();
+  await pool.query("INSERT INTO senhas (loja_id, dia, tipo, numero, codigo) VALUES ($1, CURRENT_DATE - 2, 'N', 1, 'N001')", [L1]);
   await fila.fecharDiasAnteriores();
   const { rows } = await pool.query('SELECT status FROM senhas');
   assert.strictEqual(rows[0].status, 'desistencia');
 });
 
-test('relatório calcula espera e atendimento', async () => {
-  await pool.query('TRUNCATE senhas, estado_dia RESTART IDENTITY');
-  await pool.query(`INSERT INTO senhas (dia, tipo, numero, codigo, status, emitida_em, chamada_em, finalizada_em)
-    VALUES ('2026-01-05','N',1,'N001','finalizada','2026-01-05 10:00:00-03','2026-01-05 10:10:00-03','2026-01-05 10:14:00-03'),
-           ('2026-01-05','P',1,'P001','ausente','2026-01-05 10:05:00-03','2026-01-05 10:07:00-03',NULL)`);
-  const r = await fila.relatorio('2026-01-05', '2026-01-05');
-  assert.strictEqual(r.resumo.atendidas, 1);
-  assert.strictEqual(r.resumo.ausentes, 1);
-  assert.strictEqual(r.resumo.espera_max, 600);
-  assert.strictEqual(r.resumo.espera_media, 360);
-  assert.strictEqual(r.resumo.atendimento_medio, 240);
-  assert.deepStrictEqual(r.porHora.map((h) => h.hora), [10]);
+test('relatório por loja, por operador e somado', async () => {
+  await zerarSenhas();
+  await pool.query(`INSERT INTO senhas (loja_id, operador_id, operador, dia, tipo, numero, codigo, status, emitida_em, chamada_em, finalizada_em) VALUES
+    ($1,$3,'Ana','2026-01-05','N',1,'N001','finalizada','2026-01-05 10:00:00-03','2026-01-05 10:10:00-03','2026-01-05 10:14:00-03'),
+    ($1,$3,'Ana','2026-01-05','P',1,'P001','ausente','2026-01-05 10:05:00-03','2026-01-05 10:07:00-03',NULL),
+    ($2,$4,'Caio','2026-01-05','N',1,'N001','finalizada','2026-01-05 11:00:00-03','2026-01-05 11:02:00-03','2026-01-05 11:08:00-03')`,
+  [L1, L2, ana.id, caio.id]);
+  const r1 = await fila.relatorio(L1, '2026-01-05', '2026-01-05');
+  assert.strictEqual(r1.resumo.atendidas, 1);
+  assert.strictEqual(r1.resumo.ausentes, 1);
+  assert.strictEqual(r1.resumo.espera_max, 600);
+  assert.strictEqual(r1.resumo.espera_media, 360);
+  assert.strictEqual(r1.resumo.atendimento_medio, 240);
+  const todas = await fila.relatorio(null, '2026-01-05', '2026-01-05');
+  assert.strictEqual(todas.resumo.atendidas, 2);
+  assert.deepStrictEqual(todas.porLoja.map((l) => l.atendidas), [1, 1]);
+  assert.deepStrictEqual(todas.porOperador.map((o) => [o.operador, o.atendidas]), [['Ana Paula', 1], ['Caio', 1]]);
+  assert.deepStrictEqual(todas.porHora.map((h) => h.hora), [10, 11]);
+  const linhas = await fila.listaSenhas(null, '2026-01-05', '2026-01-05');
+  assert.strictEqual(linhas.length, 3);
 });
 
-test('login de operador e dono', () => {
-  assert.ok(auth.login('operador', 'Ana', process.env.SENHA_OPERADOR || 'operador'));
-  assert.strictEqual(auth.login('operador', 'Ana', 'errada'), null);
-  const t = auth.login('dono', '', process.env.SENHA_DONO || 'dono');
+test('ao vivo mostra as duas lojas', async () => {
+  await zerarSenhas();
+  await fila.emitir(L1, 'N'); await fila.emitir(L1, 'P'); await fila.emitir(L2, 'N');
+  await fila.chamarProxima(L2, caio);
+  const v = await fila.aoVivo();
+  assert.strictEqual(v.length, 2);
+  assert.deepStrictEqual([v[0].espera_n, v[0].espera_p, v[1].espera_n], [1, 1, 0]);
+  assert.strictEqual(v[1].atendendo[0].operador, 'Caio');
+});
+
+test('login do dono e limite de códigos errados', () => {
+  const t = auth.login(process.env.SENHA_DONO || 'dono');
   assert.strictEqual(auth.lerToken(t).perfil, 'dono');
+  assert.strictEqual(auth.login('errada'), null);
   assert.strictEqual(auth.lerToken(t + 'x'), null);
+  for (let i = 0; i < 5; i++) auth.registrarErro(99);
+  assert.ok(auth.bloqueado(99));
+  assert.ok(!auth.bloqueado(98));
 });

@@ -1,8 +1,6 @@
 const crypto = require('crypto');
 
 const SEGREDO = process.env.SEGREDO_SESSAO || crypto.randomBytes(32).toString('hex');
-const CHAVE_LOJA = process.env.CHAVE_LOJA || 'teste';
-const SENHA_OPERADOR = process.env.SENHA_OPERADOR || 'operador';
 const SENHA_DONO = process.env.SENHA_DONO || 'dono';
 
 const b64 = (s) => Buffer.from(s).toString('base64url');
@@ -14,7 +12,7 @@ function iguais(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-function criarToken(dados, horas = 16) {
+function criarToken(dados, horas = 24 * 7) {
   const corpo = b64(JSON.stringify({ ...dados, exp: Date.now() + horas * 3600e3 }));
   return `${corpo}.${assinar(corpo)}`;
 }
@@ -31,14 +29,8 @@ function lerToken(token) {
   }
 }
 
-function login(perfil, nome, senha) {
-  if (perfil === 'operador' && iguais(senha, SENHA_OPERADOR) && nome && nome.trim()) {
-    return criarToken({ perfil, nome: nome.trim().slice(0, 40) });
-  }
-  if (perfil === 'dono' && iguais(senha, SENHA_DONO)) {
-    return criarToken({ perfil, nome: 'Dono' }, 24 * 7);
-  }
-  return null;
+function login(senha) {
+  return iguais(senha || '', SENHA_DONO) ? criarToken({ perfil: 'dono' }) : null;
 }
 
 function tokenDaRequisicao(req) {
@@ -47,22 +39,24 @@ function tokenDaRequisicao(req) {
   return req.query.token;
 }
 
-const exigir = (perfil) => (req, res, next) => {
+const exigirDono = (req, res, next) => {
   const d = lerToken(tokenDaRequisicao(req));
-  if (!d || d.perfil !== perfil) return res.status(401).json({ erro: 'Faça login novamente.' });
-  req.usuario = d;
+  if (!d || d.perfil !== 'dono') return res.status(401).json({ erro: 'Faça login novamente.' });
   next();
 };
 
-function chaveValida(chave) {
-  return iguais(chave || '', CHAVE_LOJA);
+// Limita tentativas de código errado no balcão: 5 erros seguidos bloqueiam a loja por 1 minuto.
+const erros = new Map();
+function bloqueado(lojaId) {
+  const e = erros.get(lojaId);
+  return e && e.ate > Date.now();
 }
+function registrarErro(lojaId) {
+  const e = erros.get(lojaId) || { n: 0, ate: 0 };
+  e.n += 1;
+  if (e.n >= 5) { e.ate = Date.now() + 60e3; e.n = 0; }
+  erros.set(lojaId, e);
+}
+function limparErros(lojaId) { erros.delete(lojaId); }
 
-const exigirChave = (req, res, next) => {
-  if (!chaveValida(req.headers['x-chave'] || req.query.chave)) {
-    return res.status(401).json({ erro: 'Chave da loja inválida.' });
-  }
-  next();
-};
-
-module.exports = { login, lerToken, exigir, exigirChave, chaveValida };
+module.exports = { login, lerToken, exigirDono, bloqueado, registrarErro, limparErros };
