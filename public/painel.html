@@ -216,6 +216,13 @@
   if ('speechSynthesis' in window) { escolherVoz(); speechSynthesis.onvoiceschanged = escolherVoz; }
   function falar(texto) {
     return new Promise((fim) => {
+      // No app Android da TV a voz vem do próprio Android (o WebView não tem speechSynthesis).
+      if (window.AndroidVoz) {
+        const t = setTimeout(() => { window.__vozFim = null; fim(); }, 8000);
+        window.__vozFim = () => { clearTimeout(t); window.__vozFim = null; fim(); };
+        try { window.AndroidVoz.falar(texto); } catch (e) { window.__vozFim(); }
+        return;
+      }
       if (!('speechSynthesis' in window)) return fim();
       const u = new SpeechSynthesisUtterance(texto);
       u.lang = 'pt-BR'; u.rate = 0.9; if (voz) u.voice = voz;
@@ -255,6 +262,7 @@
   }
 
   function verificarSom() {
+    if (window.AndroidVoz) { contexto().resume(); return; }
     if (contexto().state === 'suspended') el('ativar').classList.remove('oculto');
   }
   el('ativar').addEventListener('click', () => {

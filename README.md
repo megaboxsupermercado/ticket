@@ -46,22 +46,24 @@ Qualquer outra hospedagem com Node.js e PostgreSQL também serve: basta definir 
 
 ## Totem (Android + Epson TM-T20X por USB)
 
-O app fica em `android/`. A cada envio para o GitHub, a aba **Actions > App do totem** gera o APK (`totem-senhas-apk`).
+O app fica em `android/`. A cada envio para o GitHub, a aba **Actions > App Android (totem e TV)** gera o APK (`app-senhas-apk`). O mesmo APK serve para o totem e para a TV.
 
 1. Instale o APK no totem (permita "fontes desconhecidas").
-2. Ligue a TM-T20X no USB do totem. Quando o Android perguntar, abra com **Totem Senhas** e marque "usar sempre".
-3. Na primeira abertura, informe o endereço do sistema e a chave da loja e toque em **Imprimir teste**.
-4. Em *Configurações > Tela inicial*, escolha **Totem Senhas** para o app abrir sozinho ao ligar.
+2. Ligue a TM-T20X no USB do totem. Quando o Android perguntar, abra com **Senhas Açougue** e marque "usar sempre".
+3. Na primeira abertura, escolha **Totem**, informe o endereço do sistema e a chave da loja e toque em **Imprimir teste**.
+4. Em *Configurações > Tela inicial*, escolha **Senhas Açougue** para o app abrir sozinho ao ligar.
 5. Para voltar à configuração depois: toque **7 vezes seguidas no canto superior esquerdo**.
 
 O app imprime direto pelo cabo USB em ESC/POS (sem driver): logo, "AÇOUGUE", a senha em letra grande, data, hora e corte do papel.
 
 ## Painel (TV Android)
 
-1. Instale um navegador de quiosque, como o **Fully Kiosk Browser**.
-2. Endereço inicial: `https://SEU-ENDERECO/painel?chave=CHAVE_LOJA`.
-3. Ative: iniciar com o aparelho, manter a tela ligada e permitir reprodução automática de som.
-4. Se aparecer "Toque na tela para ativar o som", toque uma vez (o navegador exige isso quando a reprodução automática está desligada).
+Use o mesmo APK do totem (não precisa de Fully Kiosk nem de outro navegador).
+
+1. Instale o APK na TV (pelo pendrive, com um gerenciador de arquivos, ou pelo app *Send Files to TV*). Permita "fontes desconhecidas".
+2. Abra **Senhas Açougue**, escolha **TV (painel de chamada)**, informe o endereço do sistema e a chave da loja e clique em **Salvar**.
+3. Clique em **Liberar abrir sozinho ao ligar** e ative *Sobrepor a outros apps* para o app abrir quando a TV ligar.
+4. Para voltar à configuração: aperte **VOLTAR 5 vezes seguidas** no controle remoto (ou o botão MENU, se houver).
 5. A voz usa o leitor de texto do Android: confira se a voz em português está instalada em *Configurações > Idioma > Saída de texto para fala*.
 
 ## Variáveis de ambiente
