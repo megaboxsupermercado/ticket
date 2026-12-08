@@ -342,7 +342,14 @@
   verificarSom();
 
   // ----- Conexão em tempo real -----
-  const socket = io({ auth: { chave } });
+  const socket = Senhas.conectar({ chave }, {
+    aoConectar: () => el('offline').classList.add('oculto'),
+    aoCair: (invalida) => {
+      el('offline').textContent = invalida ? 'Chave da loja inválida: confira a configuração da TV' : 'Sem conexão com o servidor. Reconectando...';
+      el('offline').classList.remove('oculto');
+    },
+    recarregarAposSeg: 90,
+  });
   socket.on('estado', mostrar);
   socket.on('chamada', (c) => {
     ultimaAtividade = Date.now();
@@ -350,9 +357,6 @@
     filaAnuncios.push(c); anunciar();
   });
   socket.on('config', carregarConfig);
-  socket.on('connect', () => el('offline').classList.add('oculto'));
-  socket.on('disconnect', () => el('offline').classList.remove('oculto'));
-  socket.on('connect_error', () => el('offline').classList.remove('oculto'));
 </script>
 </body>
 </html>

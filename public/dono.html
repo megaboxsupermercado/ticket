@@ -496,9 +496,8 @@
     el('formLogin').classList.add('oculto'); el('tela').classList.remove('oculto');
     periodo(0);
     try { await carregarLojas(); } catch (e) { return; }
-    socket = io({ auth: { token } });
+    socket = Senhas.conectar({ token }, { aoConectar: () => aba === 'vivo' && carregarVivo() });
     socket.on('mudou', agendarVivo);
-    socket.on('connect', () => aba === 'vivo' && carregarVivo());
     trocarAba(location.hash === '#relatorios' ? 'relatorios' : 'vivo');
   }
   el('formLogin').addEventListener('submit', async (ev) => {

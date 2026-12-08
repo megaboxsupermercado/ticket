@@ -207,9 +207,12 @@
       el('nomeLoja').textContent = loja.nome;
       el('formChave').classList.add('oculto'); el('tela').classList.remove('oculto');
       if (socket) socket.disconnect();
-      socket = io({ auth: { chave } });
+      socket = Senhas.conectar({ chave }, {
+        aoConectar: carregar,
+        aoCair: () => aviso('Sem conexão com o servidor. Reconectando...'),
+        chaveInvalida: () => pedirChave('Chave inválida. Confira com o gestor.'),
+      });
       socket.on('balcao', carregar);
-      socket.on('connect', carregar);
       carregar();
     } catch (e) {
       pedirChave(e.status === 401 ? 'Chave inválida.' : e.message);

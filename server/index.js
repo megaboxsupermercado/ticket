@@ -238,17 +238,30 @@ app.use((err, req, res, next) => {
 });
 
 // ----- Tempo real -----
+// Versão do sistema: muda a cada publicação. As telas recarregam sozinhas quando ela muda.
+const VERSAO = process.env.RENDER_GIT_COMMIT || String(Date.now());
+
 io.on('connection', async (socket) => {
+  socket.emit('versao', VERSAO);
   const { chave, token } = socket.handshake.auth || {};
   const d = auth.lerToken(token);
   if (d && d.perfil === 'dono') {
     socket.join('dono');
     return;
   }
-  const loja = await fila.lojaPorChave(chave).catch(() => null);
-  if (!loja) return socket.disconnect(true);
-  socket.join(`loja:${loja.id}`);
-  socket.emit('estado', await fila.estadoPainel(loja.id));
+  try {
+    const loja = await fila.lojaPorChave(chave);
+    if (!loja) {
+      socket.emit('chave_invalida');
+      return socket.disconnect(true);
+    }
+    socket.join(`loja:${loja.id}`);
+    socket.emit('estado', await fila.estadoPainel(loja.id));
+  } catch (e) {
+    // Falha passageira (ex.: banco reiniciando): a tela tenta de novo sozinha.
+    console.error(e);
+    socket.disconnect(true);
+  }
 });
 
 const PORT = process.env.PORT || 3000;
