@@ -50,7 +50,7 @@ O app fica em `android/`. A cada envio para o GitHub, a aba **Actions > App Andr
 
 1. Instale o APK no totem (permita "fontes desconhecidas").
 2. Ligue a TM-T20X no USB do totem. Quando o Android perguntar, abra com **Senhas Açougue** e marque "usar sempre".
-3. Na primeira abertura, escolha **Totem**, informe o endereço do sistema e a chave da loja e toque em **Imprimir teste**.
+3. Na primeira abertura, escolha **Totem**, confira o endereço do sistema (já vem preenchido com `https://senhas-acougue.onrender.com`), informe a chave da loja e toque em **Imprimir teste**.
 4. Em *Configurações > Tela inicial*, escolha **Senhas Açougue** para o app abrir sozinho ao ligar.
 5. Para voltar à configuração depois: toque **7 vezes seguidas no canto superior esquerdo**.
 
@@ -61,7 +61,7 @@ O app imprime direto pelo cabo USB em ESC/POS (sem driver): logo, "AÇOUGUE", a 
 Use o mesmo APK do totem (não precisa de Fully Kiosk nem de outro navegador).
 
 1. Instale o APK na TV (pelo pendrive, com um gerenciador de arquivos, ou pelo app *Send Files to TV*). Permita "fontes desconhecidas".
-2. Abra **Senhas Açougue**, escolha **TV (painel de chamada)**, informe o endereço do sistema e a chave da loja e clique em **Salvar**.
+2. Abra **Senhas Açougue**, escolha **TV (painel de chamada)**, confira o endereço do sistema (já vem preenchido), informe a chave da loja e clique em **Salvar**.
 3. Clique em **Liberar abrir sozinho ao ligar** e ative *Sobrepor a outros apps* para o app abrir quando a TV ligar.
 4. **TV em pé (vertical):** na mesma configuração, em *Posição da TV*, escolha **Em pé (girar à direita)** ou **Em pé (girar à esquerda)**, conforme o lado em que a TV foi pendurada. A tela muda para o layout vertical. Num navegador comum, use `?girar=90` ou `?girar=270` no endereço do painel.
 5. Para voltar à configuração: aperte **VOLTAR 5 vezes seguidas** no controle remoto (ou o botão MENU, se houver).

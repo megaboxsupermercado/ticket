@@ -35,6 +35,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONObject
 import java.util.Locale
@@ -49,6 +50,11 @@ import java.util.Locale
  *  - na TV, aperte VOLTAR 5 vezes seguidas no controle remoto (ou o botão MENU).
  */
 class MainActivity : Activity() {
+
+    companion object {
+        /** Endereço do sistema no Render: já vem preenchido na configuração. */
+        const val SERVIDOR_PADRAO = "https://senhas-acougue.onrender.com"
+    }
 
     private lateinit var web: WebView
     private lateinit var impressora: ImpressoraUsb
@@ -192,22 +198,40 @@ class MainActivity : Activity() {
     private fun podeAbrirAoLigar(): Boolean =
         Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(this)
 
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    /** Corrige o endereço digitado: sem espaços, com https:// e sem barra no fim. */
+    private fun normalizarServidor(texto: String): String {
+        var s = texto.trim().replace(" ", "").trimEnd('/')
+        if (s.isEmpty()) return SERVIDOR_PADRAO
+        if (!s.startsWith("http://", true) && !s.startsWith("https://", true)) s = "https://$s"
+        return s
+    }
+
     private fun configurar() {
         if (configAberta) return
         configAberta = true
-        val caixa = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(48, 24, 48, 0) }
 
-        val grupo = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-        val rTotem = RadioButton(this).apply { id = View.generateViewId(); text = "Totem (imprime senhas)" }
-        val rTv = RadioButton(this).apply { id = View.generateViewId(); text = "TV (painel de chamada)" }
-        grupo.addView(rTotem); grupo.addView(rTv)
+        // Tudo numa coluna, com rolagem: cabe em celular, tablet e TV, deitado ou em pé, e com o teclado aberto.
+        val caixa = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(8)) }
+        fun rotulo(t: String) = TextView(this).apply {
+            text = t; textSize = 14f; setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(Color.parseColor("#00487F")); setPadding(0, dp(16), 0, dp(4))
+        }
+        val cheio = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+
+        val tituloModo = rotulo("Este aparelho é o:").apply { setPadding(0, dp(4), 0, dp(4)) }
+        val grupo = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        val rTotem = RadioButton(this).apply { id = View.generateViewId(); text = "Totem (imprime as senhas)"; textSize = 16f }
+        val rTv = RadioButton(this).apply { id = View.generateViewId(); text = "TV (painel de chamada)"; textSize = 16f }
+        grupo.addView(rTotem, cheio); grupo.addView(rTv, cheio)
         grupo.check(if (modo == "tv") rTv.id else rTotem.id)
 
-        val tituloGirar = TextView(this).apply { text = "Posição da TV:"; setPadding(0, 16, 0, 0) }
-        val grupoGirar = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
+        val tituloGirar = rotulo("Posição da TV:")
+        val grupoGirar = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
         val opcoesGirar = listOf("0" to "Deitada (normal)", "90" to "Em pé (girar à direita)", "270" to "Em pé (girar à esquerda)")
-            .map { (v, t) -> v to RadioButton(this).apply { id = View.generateViewId(); text = t } }
-        opcoesGirar.forEach { grupoGirar.addView(it.second) }
+            .map { (v, t) -> v to RadioButton(this).apply { id = View.generateViewId(); text = t; textSize = 16f } }
+        opcoesGirar.forEach { grupoGirar.addView(it.second, cheio) }
         val girarAtual = prefs.getString("girar", "0")
         grupoGirar.check((opcoesGirar.firstOrNull { it.first == girarAtual } ?: opcoesGirar[0]).second.id)
         fun mostrarGirar() {
@@ -216,15 +240,16 @@ class MainActivity : Activity() {
         }
         grupo.setOnCheckedChangeListener { _, _ -> mostrarGirar() }
 
+        val semCorretor = InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         val servidor = EditText(this).apply {
-            hint = "Endereço do sistema (ex.: https://senhas.exemplo.com)"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or semCorretor
             setSingleLine()
-            setText(prefs.getString("servidor", ""))
+            setText(prefs.getString("servidor", null).takeUnless { it.isNullOrBlank() } ?: SERVIDOR_PADRAO)
         }
         val chave = EditText(this).apply {
-            hint = "Chave da loja"
-            inputType = InputType.TYPE_CLASS_TEXT
+            hint = "Copie do Painel do gestor, aba Lojas"
+            // "Visible password" desliga o corretor e as maiúsculas automáticas, sem esconder o texto.
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or semCorretor
             setSingleLine()
             setText(prefs.getString("chave", ""))
         }
@@ -232,7 +257,8 @@ class MainActivity : Activity() {
             val imp = if (impressora.encontrar() != null) "Impressora Epson encontrada no USB." else "Impressora não encontrada no USB (normal na TV)."
             val boot = if (podeAbrirAoLigar()) "Abre sozinho ao ligar: liberado." else "Abre sozinho ao ligar: falta liberar (botão abaixo)."
             text = "$imp\n$boot"
-            setPadding(0, 16, 0, 8)
+            textSize = 13f
+            setPadding(0, dp(16), 0, dp(8))
         }
         val liberar = Button(this).apply {
             text = "Liberar abrir sozinho ao ligar"
@@ -247,17 +273,22 @@ class MainActivity : Activity() {
             }
         }
         mostrarGirar()
-        caixa.addView(grupo); caixa.addView(tituloGirar); caixa.addView(grupoGirar); caixa.addView(servidor); caixa.addView(chave); caixa.addView(info); caixa.addView(liberar)
+        caixa.addView(tituloModo); caixa.addView(grupo, cheio)
+        caixa.addView(tituloGirar); caixa.addView(grupoGirar, cheio)
+        caixa.addView(rotulo("Endereço do sistema:")); caixa.addView(servidor, cheio)
+        caixa.addView(rotulo("Chave da loja:")); caixa.addView(chave, cheio)
+        caixa.addView(info, cheio); caixa.addView(liberar)
+        val rolagem = ScrollView(this).apply { isFillViewport = true; addView(caixa) }
 
         val dlg = AlertDialog.Builder(this)
             .setTitle("Configurar app de senhas")
-            .setView(caixa)
+            .setView(rolagem)
             .setCancelable(false)
             .setPositiveButton("Salvar") { _, _ ->
                 prefs.edit()
                     .putString("modo", if (grupo.checkedRadioButtonId == rTv.id) "tv" else "totem")
                     .putString("girar", opcoesGirar.firstOrNull { it.second.id == grupoGirar.checkedRadioButtonId }?.first ?: "0")
-                    .putString("servidor", servidor.text.toString().trim())
+                    .putString("servidor", normalizarServidor(servidor.text.toString()))
                     .putString("chave", chave.text.toString().trim()).apply()
                 if (modo == "tv") {
                     try { stopLockTask() } catch (_: Exception) {}
@@ -276,6 +307,8 @@ class MainActivity : Activity() {
                 finishAndRemoveTask()
             }
             .create()
+        // Com o teclado aberto, a janela encolhe e a rolagem mostra o campo que está sendo digitado.
+        dlg.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         dlg.setOnDismissListener { configAberta = false; telaCheia() }
         dlg.show()
     }
