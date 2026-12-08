@@ -7,33 +7,34 @@
 <title>Balcão · Senhas do Açougue</title>
 <link rel="stylesheet" href="/css/base.css">
 <style>
-  .tela { max-width: 720px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
-  .topo { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
-  .topo img { height: 44px; }
-  .topo div { flex: 1; }
-  .topo b { display: block; font-size: 1.1rem; }
-  .topo span { color: var(--cinza); font-size: .9rem; font-weight: 600; }
-  .espera { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .espera div { padding: 12px; text-align: center; font-weight: 600; }
-  .espera b { display: block; font-size: 2.4rem; line-height: 1.1; }
-  .proxima { font-size: 1.9rem; padding: 24px; border-radius: 18px; }
+  .tela { max-width: 760px; margin: 0 auto; padding: 18px 16px 28px; display: grid; gap: 16px; }
+  .espera { padding: 14px 18px 16px; text-align: center; }
+  .espera .rot { font-weight: 700; font-size: 1rem; }
+  .espera .nums { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 6px; }
+  .espera .nums div { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 700; font-size: 1.15rem; }
+  .espera b { font-size: 2.8rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .espera .sep { width: 2px; height: 40px; background: rgba(255,255,255,.25); }
+  .proxima { font-size: 1.9rem; padding: 24px; border-radius: 20px; box-shadow: 0 6px 0 var(--azul-escuro); }
+  .proxima:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--azul-escuro); }
   .aviso { padding: 12px 16px; font-weight: 700; text-align: center; }
   .aviso.bom { background: #e6f4ea; color: var(--verde); }
   .aviso.ruim { background: #fdecea; color: var(--vermelho); }
-  h2 { margin: 6px 0 0; font-size: 1rem; text-transform: uppercase; letter-spacing: .08em; color: var(--azul); }
-  .lista { display: grid; gap: 12px; }
-  .atend { padding: 14px; display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: center; }
-  .atend .avatar { width: 64px; height: 64px; font-size: 22px; border-color: var(--amarelo); }
+  .atendimento .cartao-cab span { background: var(--fundo); color: var(--azul); border-radius: 999px; min-width: 32px; padding: 2px 10px; text-align: center; font-size: .95rem; }
+  .lista { padding: 0 18px; }
+  .atend { padding: 16px 0; display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: center; border-bottom: 2px solid #e5ebf0; }
+  .atend:last-child { border-bottom: 0; }
+  .atend .avatar { width: 64px; height: 64px; font-size: 22px; border: 0; }
   .atend .cod { font-size: 2.2rem; font-weight: 900; line-height: 1; }
   .atend .info { color: var(--cinza); font-weight: 600; font-size: .95rem; }
   .atend .acoes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .atend .acoes .btn { padding: 12px 6px; font-size: .95rem; }
-  .vazio { padding: 18px; text-align: center; color: var(--cinza); font-weight: 600; }
+  .vazio { padding: 22px 0; text-align: center; color: var(--cinza); font-weight: 600; }
 
   /* Teclado do código */
   .modal { position: fixed; inset: 0; background: rgba(0, 35, 65, .7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
-  .teclado { width: min(360px, 100%); padding: 22px; display: grid; gap: 14px; text-align: center; }
-  .teclado h3 { margin: 0; font-size: 1.3rem; }
+  .teclado { width: min(380px, 100%); text-align: center; overflow: hidden; }
+  .teclado .cartao-cab { justify-content: center; font-size: 1.2rem; }
+  .teclado .corpo { padding: 18px 22px 22px; display: grid; gap: 14px; }
   .pontos { display: flex; justify-content: center; gap: 14px; margin: 4px 0; }
   .pontos i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--azul); }
   .pontos i.cheio { background: var(--azul); }
@@ -46,32 +47,38 @@
 </style>
 </head>
 <body>
-  <form class="login cartao oculto" id="formChave">
-    <img class="logo" src="/img/logo.png" alt="Megabox Supermercado">
-    <h1>Configurar balcão</h1>
-    <input id="chave" placeholder="Chave da loja" required autocomplete="off">
-    <button class="btn" type="submit">Entrar</button>
-    <div class="aviso-erro" id="erroChave"></div>
-  </form>
+  <div class="entrada oculto" id="formChave">
+    <img class="logo-solta" src="/img/logo.png" alt="Megabox Supermercado">
+    <form class="login cartao">
+      <span class="pilula">BALCÃO DO AÇOUGUE</span>
+      <input id="chave" placeholder="Chave da loja" required autocomplete="off">
+      <button class="btn" type="submit">Entrar</button>
+      <div class="aviso-erro" id="erroChave"></div>
+    </form>
+  </div>
 
   <main class="tela oculto" id="tela">
-    <div class="topo cartao">
-      <img src="/img/logo.png" alt="Megabox">
-      <div><b>Balcão do açougue</b><span id="nomeLoja"></span></div>
-    </div>
-    <div class="espera">
-      <div class="cartao"><b id="espN">0</b>normais aguardando</div>
-      <div class="cartao"><b id="espP">0</b>preferenciais aguardando</div>
+    <header class="cabecalho">
+      <img class="logo-solta" src="/img/logo.png" alt="Megabox Supermercado">
+      <div class="titulo"><span class="pilula">BALCÃO</span><span class="sub" id="nomeLoja"></span></div>
+      <div class="lado relogio-marca" id="relogio"></div>
+    </header>
+    <div class="espera faixa-escura">
+      <div class="rot">Aguardando</div>
+      <div class="nums"><div><b id="espN">0</b> normais</div><span class="sep"></span><div><b id="espP">0</b> preferenciais</div></div>
     </div>
     <button class="btn proxima" id="proxima">Chamar próxima</button>
     <div class="aviso cartao oculto" id="aviso"></div>
-    <h2>Em atendimento</h2>
-    <div class="lista" id="lista"></div>
+    <section class="cartao atendimento">
+      <h2 class="cartao-cab">Em atendimento <span id="qtdAtend">0</span></h2>
+      <div class="lista" id="lista"></div>
+    </section>
   </main>
 
   <div class="modal oculto" id="modal">
     <div class="teclado cartao" id="teclado">
-      <h3>Digite seu código</h3>
+      <h3 class="cartao-cab">Digite seu código</h3>
+      <div class="corpo">
       <div class="pontos" id="pontos"><i></i><i></i><i></i></div>
       <div class="aviso-erro" id="erroCodigo"></div>
       <div class="teclas" id="teclas">
@@ -79,6 +86,7 @@
         <button>4</button><button>5</button><button>6</button>
         <button>7</button><button>8</button><button>9</button>
         <button class="fraca" data-acao="cancelar">Cancelar</button><button>0</button><button class="fraca" data-acao="apagar">Apagar</button>
+      </div>
       </div>
     </div>
   </div>
@@ -104,7 +112,7 @@
     el('espN').textContent = estado.espera.N;
     el('espP').textContent = estado.espera.P;
     el('lista').innerHTML = estado.atendendo.length ? estado.atendendo.map((s) => `
-      <div class="atend cartao">
+      <div class="atend">
         ${Senhas.avatar(s)}
         <div><div class="cod">${esc(s.codigo)}</div>
           <div class="info">${esc(s.operador)} · ${s.tipo === 'P' ? 'Preferencial' : 'Normal'} · há ${Senhas.desde(s.chamada_em)}</div></div>
@@ -113,9 +121,17 @@
           <button class="btn verde" data-acao="finalizar" data-id="${s.id}">Finalizar</button>
           <button class="btn vermelho" data-acao="ausente" data-id="${s.id}" data-cod="${esc(s.codigo)}">Ausente</button>
         </div>
-      </div>`).join('') : '<div class="vazio cartao">Nenhuma senha em atendimento</div>';
+      </div>`).join('') : '<div class="vazio">Nenhuma senha em atendimento</div>';
+    el('qtdAtend').textContent = estado.atendendo.length;
   }
   setInterval(render, 15000);
+
+  function relogio() {
+    const d = new Date(), TZ = { timeZone: 'America/Sao_Paulo' };
+    el('relogio').innerHTML = d.toLocaleTimeString('pt-BR', { ...TZ, hour: '2-digit', minute: '2-digit' }) +
+      '<small>' + d.toLocaleDateString('pt-BR', { ...TZ, weekday: 'short', day: '2-digit', month: 'short' }).replace(/^./, (c) => c.toUpperCase()) + '</small>';
+  }
+  relogio(); setInterval(relogio, 10000);
 
   async function carregar() {
     try {

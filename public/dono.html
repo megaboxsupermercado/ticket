@@ -7,37 +7,43 @@
 <title>Painel do dono · Senhas do Açougue</title>
 <link rel="stylesheet" href="/css/base.css">
 <style>
-  body { background: #f2f5f8; }
-  .tela { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
-  .topo { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 18px; }
-  .topo img { height: 46px; }
-  .topo h1 { margin: 0; font-size: 1.25rem; flex: 1; }
-  .abas { display: flex; flex-wrap: wrap; gap: 6px; }
-  .abas button { background: none; color: var(--azul); font-weight: 700; padding: 10px 14px; border-radius: 10px; }
+  .tela { max-width: 1180px; margin: 0 auto; padding: 18px 16px 32px; display: grid; gap: 16px; }
+  .abas { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 999px; justify-self: center; }
+  .abas button { background: none; color: var(--azul); font-weight: 800; padding: 10px 20px; border-radius: 999px; }
   .abas button.ativa { background: var(--azul); color: var(--branco); }
-  .sair { background: none; color: var(--cinza); text-decoration: underline; font-weight: 600; }
+  @media (max-width: 560px) {
+    .abas { border-radius: 20px; justify-self: stretch; justify-content: center; }
+    .abas button { padding: 9px 14px; }
+    .numeros b { font-size: 1.35rem; }
+  }
+  .sair { background: var(--branco); color: var(--azul); font-weight: 800; padding: 9px 18px; border-radius: 999px; box-shadow: 0 3px 10px rgba(0,53,97,.15); }
   h2 { margin: 0 0 10px; font-size: 1.05rem; }
   .bloco { padding: 16px 18px; overflow-x: auto; }
+  .tabela { overflow: hidden; }
+  .tabela .rolagem { overflow-x: auto; padding: 6px 18px 14px; }
+  .tabela .corpo { padding: 14px 18px 18px; display: grid; gap: 10px; }
   .muted { color: var(--cinza); }
   .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 
   /* Ao vivo */
-  .loja-vivo { padding: 18px; display: grid; gap: 14px; }
-  .loja-vivo header { display: flex; align-items: center; justify-content: space-between; }
-  .loja-vivo header b { font-size: 1.2rem; }
-  .ponto { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; color: var(--verde); }
-  .ponto::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--verde); animation: pulsa 1.6s infinite; }
+  .loja-vivo { overflow: hidden; }
+  .loja-vivo .corpo { padding: 16px 18px 18px; display: grid; gap: 14px; }
+  .ponto { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 800; color: var(--amarelo); }
+  .ponto::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--amarelo); animation: pulsa 1.6s infinite; }
   @keyframes pulsa { 50% { opacity: .3; } }
   .numeros { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .numeros div { background: #f2f5f8; border-radius: 12px; padding: 10px; }
   .numeros small { display: block; color: var(--cinza); font-weight: 600; font-size: .78rem; }
-  .numeros b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .numeros b { font-size: 1.7rem; font-variant-numeric: tabular-nums; }
+  .numeros .destaque { background: var(--azul-escuro); color: var(--branco); }
+  .numeros .destaque small, .numeros .destaque .muted { color: rgba(255,255,255,.8); }
+  .numeros .destaque b { color: var(--amarelo); }
   .numeros .alerta b { color: var(--vermelho); }
   .chips { display: grid; gap: 8px; }
   .chip { display: flex; align-items: center; gap: 10px; background: #f7f9fb; border-radius: 12px; padding: 8px 10px; }
-  .chip .avatar { width: 40px; height: 40px; font-size: 15px; border-color: #e5ebf0; }
+  .chip .avatar { width: 40px; height: 40px; font-size: 15px; border: 0; }
   .chip b { font-size: 1.15rem; }
-  .chip span { color: var(--cinza); font-size: .85rem; font-weight: 600; margin-left: auto; }
+  .chip .tempo { color: var(--cinza); font-size: .85rem; font-weight: 600; margin-left: auto; }
 
   /* Relatórios */
   .filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; padding: 14px 18px; }
@@ -67,14 +73,16 @@
   .barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 18px; }
 
   .modal { position: fixed; inset: 0; background: rgba(0, 35, 65, .6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
-  .form { width: min(420px, 100%); padding: 22px; display: grid; gap: 12px; max-height: 92vh; overflow: auto; }
-  .form h3 { margin: 0; }
+  .form { width: min(420px, 100%); padding: 0 0 22px; display: grid; gap: 12px; max-height: 92vh; overflow: auto; }
+  .form > :not(.cartao-cab) { margin-left: 22px; margin-right: 22px; }
+  .form .cartao-cab { position: sticky; top: 0; z-index: 1; }
   .foto-prev { display: flex; align-items: center; gap: 14px; }
   .foto-prev .avatar { width: 88px; height: 88px; font-size: 28px; border-color: var(--amarelo); }
   .form .linha { display: flex; gap: 10px; justify-content: flex-end; }
 
   /* Lojas */
-  .loja-cfg { padding: 18px; display: grid; gap: 12px; }
+  .loja-cfg { overflow: hidden; }
+  .loja-cfg .corpo { padding: 16px 18px 18px; display: grid; gap: 12px; }
   .loja-cfg .campos { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
   @media (max-width: 640px) { .loja-cfg .campos { grid-template-columns: 1fr; } }
   .links { display: grid; gap: 6px; }
@@ -85,26 +93,28 @@
 </style>
 </head>
 <body>
-  <form class="login cartao oculto" id="formLogin">
-    <img class="logo" src="/img/logo.png" alt="Megabox Supermercado">
-    <h1>Painel do dono</h1>
-    <input id="senha" type="password" placeholder="Senha do dono" required>
-    <button class="btn" type="submit">Entrar</button>
-    <div class="aviso-erro" id="erroLogin"></div>
-  </form>
+  <div class="entrada oculto" id="formLogin">
+    <img class="logo-solta" src="/img/logo.png" alt="Megabox Supermercado">
+    <form class="login cartao">
+      <span class="pilula">PAINEL DO DONO</span>
+      <input id="senha" type="password" placeholder="Senha do dono" required>
+      <button class="btn" type="submit">Entrar</button>
+      <div class="aviso-erro" id="erroLogin"></div>
+    </form>
+  </div>
 
   <main class="tela oculto" id="tela">
-    <div class="topo cartao">
-      <img src="/img/logo.png" alt="Megabox">
-      <h1>Senhas do Açougue</h1>
-      <nav class="abas" id="abas">
-        <button data-aba="vivo" class="ativa">Ao vivo</button>
-        <button data-aba="relatorios">Relatórios</button>
-        <button data-aba="operadores">Operadores</button>
-        <button data-aba="lojas">Lojas</button>
-      </nav>
-      <button class="sair" id="sair" type="button">Sair</button>
-    </div>
+    <header class="cabecalho">
+      <img class="logo-solta" src="/img/logo.png" alt="Megabox Supermercado">
+      <div class="titulo"><span class="pilula">PAINEL DO DONO</span><span class="sub">Senhas do Açougue</span></div>
+      <div class="lado"><button class="sair" id="sair" type="button">Sair</button></div>
+    </header>
+    <nav class="abas cartao" id="abas">
+      <button data-aba="vivo" class="ativa">Ao vivo</button>
+      <button data-aba="relatorios">Relatórios</button>
+      <button data-aba="operadores">Operadores</button>
+      <button data-aba="lojas">Lojas</button>
+    </nav>
 
     <!-- AO VIVO -->
     <section id="aba-vivo" class="grade"></section>
@@ -122,10 +132,10 @@
         <button class="btn verde" id="planilha" type="button">Baixar planilha</button>
       </div>
       <div class="kpis" id="kpis"></div>
-      <div class="bloco cartao" id="blocoLojas"><h2>Por loja</h2><table id="tabLoja"></table></div>
-      <div class="bloco cartao"><h2>Por operador</h2><table id="tabOp"></table></div>
-      <div class="bloco cartao"><h2>Por dia</h2><table id="tabDia"></table></div>
-      <div class="bloco cartao"><h2>Movimento por horário</h2><table id="tabHora"></table></div>
+      <div class="tabela cartao" id="blocoLojas"><h2 class="cartao-cab">Por loja</h2><div class="rolagem"><table id="tabLoja"></table></div></div>
+      <div class="tabela cartao"><h2 class="cartao-cab">Por operador</h2><div class="rolagem"><table id="tabOp"></table></div></div>
+      <div class="tabela cartao"><h2 class="cartao-cab">Por dia</h2><div class="rolagem"><table id="tabDia"></table></div></div>
+      <div class="tabela cartao"><h2 class="cartao-cab">Movimento por horário</h2><div class="rolagem"><table id="tabHora"></table></div></div>
     </section>
 
     <!-- OPERADORES -->
@@ -141,14 +151,16 @@
     <!-- LOJAS -->
     <section id="aba-lojas" class="oculto" style="display:grid;gap:16px">
       <div id="lojas" style="display:grid;gap:16px"></div>
-      <div class="bloco cartao" style="display:grid;gap:10px">
-        <h2 style="margin:0">Vídeos institucionais</h2>
+      <div class="tabela cartao">
+        <h2 class="cartao-cab">Vídeos institucionais</h2>
+        <div class="corpo">
         <span class="muted" style="font-size:.9rem">Envie um vídeo MP4 (até 100 MB) e escolha acima em qual loja ele passa. Ele aparece na TV quando ficar um tempo sem chamadas e para sozinho quando uma senha é chamada.</span>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <label class="btn" style="cursor:pointer">Enviar vídeo<input type="file" id="arquivoVideo" accept="video/mp4,video/webm" style="display:none"></label>
           <span id="progressoVideo" class="muted" style="font-weight:600"></span>
         </div>
         <table id="tabVideos"></table>
+        </div>
       </div>
       <form class="barra cartao" id="formLoja">
         <label class="muted" style="font-weight:600;flex:1">Nova loja
@@ -161,7 +173,7 @@
 
   <div class="modal oculto" id="modalOp">
     <form class="form cartao" id="formOp">
-      <h3 id="tituloOp">Novo operador</h3>
+      <h3 class="cartao-cab" id="tituloOp">Novo operador</h3>
       <div class="foto-prev"><span id="fotoPrev"></span>
         <label class="btn secundario" style="padding:10px 14px;cursor:pointer">Escolher foto
           <input type="file" id="arquivoFoto" accept="image/*" capture="user" style="display:none"></label></div>
@@ -215,16 +227,18 @@
   function renderVivo() {
     el('aba-vivo').innerHTML = ultimoVivo.map((l) => `
       <div class="loja-vivo cartao">
-        <header><b>${esc(l.nome)}</b><span class="ponto">ao vivo</span></header>
+        <h2 class="cartao-cab">${esc(l.nome)}<span class="ponto">ao vivo</span></h2>
+        <div class="corpo">
         <div class="numeros">
-          <div><small>Aguardando</small><b>${l.espera_n + l.espera_p}</b> <span class="muted">${l.espera_n}N · ${l.espera_p}P</span></div>
+          <div class="destaque"><small>Aguardando</small><b>${l.espera_n + l.espera_p}</b> <span class="muted">${l.espera_n}N · ${l.espera_p}P</span></div>
           <div class="${l.espera_atual_max > 900 ? 'alerta' : ''}"><small>Espera mais longa agora</small><b>${l.espera_atual_max ? m(l.espera_atual_max) : '–'}</b></div>
           <div><small>Atendidos hoje</small><b>${l.atendidas}</b> <span class="muted">de ${l.emitidas}</span></div>
           <div><small>Espera média hoje</small><b>${m(l.espera_media)}</b></div>
         </div>
         <div class="chips">${l.atendendo.length ? l.atendendo.map((s) => `
           <div class="chip">${Senhas.avatar(s)}<div><b>${esc(s.codigo)}</b><div class="muted" style="font-size:.85rem">${esc(s.operador)}</div></div>
-            <span>há ${Senhas.desde(s.chamada_em)}</span></div>`).join('') : '<div class="muted">Ninguém em atendimento agora</div>'}</div>
+            <span class="tempo">há ${Senhas.desde(s.chamada_em)}</span></div>`).join('') : '<div class="muted">Ninguém em atendimento agora</div>'}</div>
+        </div>
       </div>`).join('');
   }
   async function carregarVivo() {
@@ -418,6 +432,8 @@
       const q = '?chave=' + encodeURIComponent(l.chave);
       const link = (rot, url) => `<div><b style="min-width:62px">${rot}</b><code>${esc(url)}</code><button type="button" data-copiar="${esc(url)}">Copiar</button></div>`;
       return `<form class="loja-cfg cartao" data-loja="${l.id}">
+        <h2 class="cartao-cab">${esc(l.nome)}</h2>
+        <div class="corpo">
         <div class="campos">
           <label class="muted" style="font-weight:600">Nome<input name="nome" value="${esc(l.nome)}" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px"></label>
           <label class="muted" style="font-weight:600">Chave da loja<input name="chave" value="${esc(l.chave)}" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px"></label>
@@ -436,7 +452,8 @@
           ${link('Endereço', base)}
           ${link('Chave', l.chave)}
         </div>
-        <span class="muted" style="font-size:.85rem">No app do totem, use o Endereço e a Chave. Se trocar a chave, atualize a TV, o balcão e o totem desta loja.</span>
+        <span class="muted" style="font-size:.85rem">No app do totem e da TV, use o Endereço e a Chave. Se trocar a chave, atualize a TV, o balcão e o totem desta loja.</span>
+        </div>
       </form>`;
     }).join('');
   }
