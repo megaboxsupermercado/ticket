@@ -26,6 +26,7 @@ import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -41,12 +42,14 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * App de senhas do açougue. Funciona em dois modos:
+ * App de senhas do açougue. Funciona em três modos:
  *  - Totem: mostra /totem em tela cheia e imprime o ticket na Epson TM-T20X pelo USB.
  *  - TV: mostra /painel em tela cheia, com voz do próprio Android, e abre sozinho ao ligar.
+ *  - Balcão: mostra /balcao no tablet do operador (com calculadora embutida na página).
+ * Totem e balcão ficam fixados na tela (o operador não sai para outros apps).
  *
  * Para abrir a configuração:
- *  - no totem, toque 7 vezes seguidas no canto superior esquerdo;
+ *  - no totem e no balcão, toque 7 vezes seguidas no canto superior esquerdo (pede a senha do gestor);
  *  - na TV, aperte VOLTAR 5 vezes seguidas no controle remoto (ou o botão MENU).
  */
 class MainActivity : Activity() {
@@ -78,7 +81,7 @@ class MainActivity : Activity() {
         get() = (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).currentModeType ==
             Configuration.UI_MODE_TYPE_TELEVISION
 
-    /** "totem" ou "tv". Na primeira vez, adivinha pelo tipo de aparelho. */
+    /** "totem", "tv" ou "balcao". Na primeira vez, adivinha pelo tipo de aparelho. */
     private val modo: String
         get() = prefs.getString("modo", null) ?: if (ehTv) "tv" else "totem"
 
@@ -108,6 +111,8 @@ class MainActivity : Activity() {
             setOnLongClickListener { true }
             addJavascriptInterface(Ponte(), "AndroidImpressora")
             addJavascriptInterface(Voz(), "AndroidVoz")
+            // Sem isto o WebView ignora confirm()/alert() (ex.: "Marcar como ausente?" no balcão).
+            webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
                     // Sem internet: tenta de novo a cada 15 segundos.
@@ -135,8 +140,8 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         telaCheia()
-        // No totem, fixa o app na tela (o Android pede confirmação na primeira vez).
-        if (modo == "totem") try { startLockTask() } catch (_: Exception) {}
+        // No totem e no balcão, fixa o app na tela (o Android pede confirmação na primeira vez).
+        if (modo != "tv") try { startLockTask() } catch (_: Exception) {}
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -153,12 +158,12 @@ class MainActivity : Activity() {
                     val agora = System.currentTimeMillis()
                     voltas = if (agora - ultimaVolta < 1500) voltas + 1 else 1
                     ultimaVolta = agora
-                    if (voltas >= 5) { voltas = 0; configurar() }
+                    if (voltas >= 5) { voltas = 0; abrirConfiguracao() }
                 }
                 return true
             }
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS -> {
-                if (ev.action == KeyEvent.ACTION_UP) configurar()
+                if (ev.action == KeyEvent.ACTION_UP) abrirConfiguracao()
                 return true
             }
         }
@@ -185,8 +190,11 @@ class MainActivity : Activity() {
     private fun carregar() {
         val servidor = prefs.getString("servidor", "")!!.trimEnd('/')
         val chave = prefs.getString("chave", "")!!
-        val url = if (modo == "tv") "$servidor/painel?chave=" + Uri.encode(chave) + "&girar=" + prefs.getString("girar", "0")
-                  else "$servidor/totem?chave=" + Uri.encode(chave)
+        val url = when (modo) {
+            "tv" -> "$servidor/painel?chave=" + Uri.encode(chave) + "&girar=" + prefs.getString("girar", "0")
+            "balcao" -> "$servidor/balcao?chave=" + Uri.encode(chave)
+            else -> "$servidor/totem?chave=" + Uri.encode(chave)
+        }
         web.loadUrl(url)
     }
 
@@ -194,7 +202,7 @@ class MainActivity : Activity() {
         val agora = System.currentTimeMillis()
         toquesCanto = if (agora - ultimoToque < 800) toquesCanto + 1 else 1
         ultimoToque = agora
-        if (toquesCanto >= 7) { toquesCanto = 0; configurar() }
+        if (toquesCanto >= 7) { toquesCanto = 0; abrirConfiguracao() }
     }
 
     private fun podeAbrirAoLigar(): Boolean =
@@ -208,6 +216,61 @@ class MainActivity : Activity() {
         if (s.isEmpty()) return SERVIDOR_PADRAO
         if (!s.startsWith("http://", true) && !s.startsWith("https://", true)) s = "https://$s"
         return s
+    }
+
+    /**
+     * Abre a configuração. No totem e no balcão, pede antes a senha do painel do gestor, para ninguém
+     * sair do app ou trocar a loja. Sem internet (ou com endereço errado) libera, para dar para corrigir.
+     */
+    private fun abrirConfiguracao() {
+        if (configAberta) return
+        if (modo == "tv" || prefs.getString("servidor", "").isNullOrBlank()) { configurar(); return }
+        configAberta = true
+        val campo = EditText(this).apply {
+            hint = "Senha do gestor"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine()
+        }
+        val caixa = FrameLayout(this).apply { setPadding(dp(24), dp(8), dp(24), 0); addView(campo) }
+        var liberado = false
+        val dlg = AlertDialog.Builder(this)
+            .setTitle("Configuração protegida")
+            .setMessage("Digite a senha do painel do gestor.")
+            .setView(caixa)
+            .setPositiveButton("Entrar", null)
+            .setNegativeButton("Cancelar", null)
+            .create()
+        dlg.setOnShowListener {
+            val entrar = dlg.getButton(AlertDialog.BUTTON_POSITIVE)
+            entrar.setOnClickListener {
+                val senha = campo.text.toString()
+                entrar.isEnabled = false
+                Thread {
+                    val certa = conferirSenhaGestor(senha)
+                    handler.post {
+                        entrar.isEnabled = true
+                        if (certa == false) { campo.setText(""); campo.error = "Senha incorreta" }
+                        else { liberado = true; dlg.dismiss() }
+                    }
+                }.start()
+            }
+        }
+        dlg.setOnDismissListener { configAberta = false; if (liberado) configurar() else telaCheia() }
+        dlg.show()
+    }
+
+    /** true = senha certa, false = senha errada, null = não deu para falar com o servidor. */
+    private fun conferirSenhaGestor(senha: String): Boolean? = try {
+        val url = java.net.URL(prefs.getString("servidor", "")!!.trimEnd('/') + "/api/login")
+        val c = url.openConnection() as java.net.HttpURLConnection
+        c.requestMethod = "POST"; c.connectTimeout = 8000; c.readTimeout = 8000; c.doOutput = true
+        c.setRequestProperty("Content-Type", "application/json")
+        c.outputStream.use { it.write(JSONObject().put("senha", senha).toString().toByteArray()) }
+        val codigo = c.responseCode
+        c.disconnect()
+        when (codigo) { 200 -> true; 401 -> false; else -> null }
+    } catch (_: Exception) {
+        null
     }
 
     private fun configurar() {
@@ -226,8 +289,9 @@ class MainActivity : Activity() {
         val grupo = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
         val rTotem = RadioButton(this).apply { id = View.generateViewId(); text = "Totem (imprime as senhas)"; textSize = 16f }
         val rTv = RadioButton(this).apply { id = View.generateViewId(); text = "TV (painel de chamada)"; textSize = 16f }
-        grupo.addView(rTotem, cheio); grupo.addView(rTv, cheio)
-        grupo.check(if (modo == "tv") rTv.id else rTotem.id)
+        val rBalcao = RadioButton(this).apply { id = View.generateViewId(); text = "Balcão (tablet do operador)"; textSize = 16f }
+        grupo.addView(rTotem, cheio); grupo.addView(rTv, cheio); grupo.addView(rBalcao, cheio)
+        grupo.check(when (modo) { "tv" -> rTv.id; "balcao" -> rBalcao.id; else -> rTotem.id })
 
         val tituloGirar = rotulo("Posição da TV:")
         val grupoGirar = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
@@ -256,7 +320,7 @@ class MainActivity : Activity() {
             setText(prefs.getString("chave", ""))
         }
         val info = TextView(this).apply {
-            val imp = if (impressora.encontrar() != null) "Impressora Epson encontrada no USB." else "Impressora não encontrada no USB (normal na TV)."
+            val imp = if (impressora.encontrar() != null) "Impressora Epson encontrada no USB." else "Impressora não encontrada no USB (normal na TV e no balcão)."
             val boot = if (podeAbrirAoLigar()) "Abre sozinho ao ligar: liberado." else "Abre sozinho ao ligar: falta liberar (botão abaixo)."
             text = "$imp\n$boot"
             textSize = 13f
@@ -287,15 +351,17 @@ class MainActivity : Activity() {
             .setView(rolagem)
             .setCancelable(false)
             .setPositiveButton("Salvar") { _, _ ->
+                val novoModo = when (grupo.checkedRadioButtonId) { rTv.id -> "tv"; rBalcao.id -> "balcao"; else -> "totem" }
                 prefs.edit()
-                    .putString("modo", if (grupo.checkedRadioButtonId == rTv.id) "tv" else "totem")
+                    .putString("modo", novoModo)
                     .putString("girar", opcoesGirar.firstOrNull { it.second.id == grupoGirar.checkedRadioButtonId }?.first ?: "0")
                     .putString("servidor", normalizarServidor(servidor.text.toString()))
                     .putString("chave", chave.text.toString().trim()).apply()
                 if (modo == "tv") {
                     try { stopLockTask() } catch (_: Exception) {}
                 } else {
-                    impressora.pedirPermissao()
+                    if (modo == "totem") impressora.pedirPermissao()
+                    try { startLockTask() } catch (_: Exception) {}
                 }
                 carregar()
             }
