@@ -1,17 +1,17 @@
 # Senhas do Açougue · Megabox Supermercado
 
-Sistema de senhas para o açougue, com várias lojas: o cliente retira a senha no **totem**, a **TV** chama com som, voz e a foto do atendente, o atendente chama a próxima no **balcão** digitando seu código, e o dono acompanha as lojas em tempo real e os relatórios no **painel do dono**.
+Sistema de senhas para o açougue, com várias lojas: o cliente retira a senha no **totem**, a **TV** chama com som, voz e a foto do atendente, o atendente chama a próxima no **balcão** digitando seu código, e o gestor acompanha as lojas em tempo real e os relatórios no **painel do gestor**.
 
 | Tela | Endereço | Quem usa |
 | --- | --- | --- |
 | Totem | `/totem?chave=CHAVE` (dentro do app Android) | Cliente |
 | TV | `/painel?chave=CHAVE` | TV do açougue |
 | Balcão | `/balcao?chave=CHAVE` | Atendentes (código de 3 números a cada chamada) |
-| Painel do dono | `/dono` | Dono (`SENHA_DONO`): ao vivo, relatórios, operadores e lojas |
+| Painel do gestor | `/gestor` (ou `/dono`) | Gestor (`SENHA_DONO`): ao vivo, relatórios, operadores e lojas |
 
-Nos momentos sem chamadas, a TV pode passar um **vídeo institucional** (enviado no painel do dono, aba Lojas), que para sozinho quando uma senha é chamada.
+Nos momentos sem chamadas, a TV pode passar um **vídeo institucional** (enviado no painel do gestor, aba Lojas), que para sozinho quando uma senha é chamada.
 
-Cada loja tem sua própria chave. Os endereços prontos de cada loja aparecem no painel do dono, aba **Lojas**.
+Cada loja tem sua própria chave. Os endereços prontos de cada loja aparecem no painel do gestor, aba **Lojas**.
 
 ## Regras da fila
 
@@ -39,7 +39,7 @@ Testes automáticos: `npm test` (usa o banco de `DATABASE_URL`).
 
 1. Crie uma conta em [render.com](https://render.com) e escolha **New > Blueprint**, apontando para este repositório. O arquivo `render.yaml` cria o servidor e o banco.
 2. Preencha `SENHA_DONO` quando o Render pedir. A `CHAVE_LOJA` (chave da primeira loja) é gerada sozinha.
-3. Entre em `/dono` para cadastrar lojas e operadores. As chaves de cada loja ficam na aba **Lojas**.
+3. Entre em `/gestor` para cadastrar lojas e operadores. As chaves de cada loja ficam na aba **Lojas**.
 4. O endereço fica parecido com `https://senhas-acougue.onrender.com`.
 
 Qualquer outra hospedagem com Node.js e PostgreSQL também serve: basta definir as variáveis do `.env.example`.
