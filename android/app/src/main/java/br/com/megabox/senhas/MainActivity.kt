@@ -98,6 +98,8 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
+            // As telas já são feitas no tamanho certo: ignora a "letra grande" do Android, que estourava o totem no celular.
+            settings.textZoom = 100
             // Nunca escurecer as telas (algumas TVs aplicam "modo escuro" nas páginas e estragam as cores da marca).
             @Suppress("DEPRECATION")
             if (Build.VERSION.SDK_INT in 29..32) settings.forceDark = android.webkit.WebSettings.FORCE_DARK_OFF
