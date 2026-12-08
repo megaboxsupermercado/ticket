@@ -48,6 +48,9 @@
                   box-shadow: 0 1vmin 3vmin rgba(0,53,97,.2); }
   .quem .nome { font-size: 5.4vmin; font-weight: 900; line-height: 1.1; }
   .vazio { grid-column: 1 / -1; text-align: center; font-size: 4.4vmin; color: var(--cinza); font-weight: 700; }
+  .ultimas ol:empty { align-content: center; }
+  .ultimas ol:empty::after { content: 'As senhas chamadas aparecem aqui'; text-align: center; padding: 4vmin 0;
+                             font-size: 3vmin; color: var(--cinza); font-weight: 600; }
 
   /* Últimas chamadas */
   .ultimas { display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
@@ -101,9 +104,11 @@
   html.vertical .topo .relogio { font-size: 7vmin; }
   html.vertical .topo .relogio small { font-size: 2.3vmin; }
   html.vertical .topo .relogio small .dia, html.vertical .topo .relogio small b { display: block; }
-  html.vertical .meio { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 3vmin; padding: 2vmin 6vmin 3vmin; }
+  /* Proporção fixa (como no modelo): o cartão da senha fica maior que o das últimas chamadas,
+     com ou sem chamadas, e nunca menor que o próprio conteúdo. */
+  html.vertical .meio { grid-template-columns: 1fr; grid-template-rows: minmax(min-content, 1.4fr) minmax(0, 1fr); gap: 3vmin; padding: 2vmin 6vmin 3vmin; }
   html.vertical .atual .faixa { font-size: 5vmin; padding-top: 4vmin; }
-  html.vertical .atual .corpo { grid-template-columns: 1fr; align-content: center; padding: 0 6vmin 4vmin; gap: 3vmin; }
+  html.vertical .atual .corpo { grid-template-columns: 1fr; align-content: center; padding: 0 6vmin 3.4vmin; gap: 3vmin; }
   html.vertical .senha .codigo { font-size: 28vmin; }
   html.vertical .senha .tipo { font-size: 4vmin; padding: 1vmin 5vmin; margin-top: 3vmin; }
   html.vertical .quem { border-left: 0; border-top: .3vmin solid #e2e8ee; padding: 3.4vmin 0 0; display: grid; text-align: left;
@@ -113,7 +118,8 @@
   html.vertical .quem .nome { grid-area: nome; align-self: start; font-size: 6.6vmin; }
   html.vertical .ultimas h2 { font-size: 4.4vmin; padding: 2.4vmin 5vmin; }
   html.vertical .ultimas ol { padding: .6vmin 5vmin; }
-  html.vertical .ultimas li { gap: 4vmin; padding: 1.6vmin 0; }
+  html.vertical .ultimas ol:empty::after { font-size: 3.6vmin; }
+  html.vertical .ultimas li { gap: 4vmin; padding: 1.4vmin 0; }
   html.vertical .ultimas .avatar { width: 9vmin; height: 9vmin; font-size: 3.2vmin; }
   html.vertical .ultimas .cod { font-size: 6.4vmin; }
   html.vertical .ultimas .op { font-size: 3.2vmin; }
@@ -246,13 +252,23 @@
     return `<div class="quem"><small>Atendimento com</small>${Senhas.avatar(a)}<div class="nome">${esc(a.operador)}</div></div>`;
   }
 
+  // Mostra só as últimas chamadas que cabem inteiras no cartão (3 na TV em pé; mais numa tela mais alta).
+  function caberUltimas() {
+    const ol = el('ultimas');
+    while (ol.children.length > 1 && ol.scrollHeight > ol.clientHeight + 1) ol.lastElementChild.remove();
+  }
+  let ultimoEstado = null;
+  addEventListener('resize', () => ultimoEstado && mostrar(ultimoEstado));
+
   function mostrar(estado) {
     const a = estado.atual;
     el('atual').innerHTML = a ? blocoSenha(a) + blocoQuem(a) : '<p class="vazio">Aguardando a primeira chamada do dia</p>';
-    el('ultimas').innerHTML = estado.anteriores.slice(0, document.documentElement.classList.contains('vertical') ? 3 : 4).map((s) => `
+    ultimoEstado = estado;
+    el('ultimas').innerHTML = estado.anteriores.map((s) => `
       <li>${Senhas.avatar(s)}
         <div><div class="cod">${esc(s.codigo)}</div><div class="op">${esc(s.operador || '')}</div></div>
         <span class="hora">${hora(s.chamada_em)}</span></li>`).join('');
+    caberUltimas();
     el('espN').textContent = estado.espera.N;
     el('espP').textContent = estado.espera.P;
   }
