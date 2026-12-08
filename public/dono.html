@@ -166,7 +166,7 @@
         <label class="btn secundario" style="padding:10px 14px;cursor:pointer">Escolher foto
           <input type="file" id="arquivoFoto" accept="image/*" capture="user" style="display:none"></label></div>
       <label>Nome <input id="opNome" maxlength="40" required></label>
-      <label>Código (4 números) <input id="opCodigo" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
+      <label>Código (3 números) <input id="opCodigo" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" required></label>
       <label>Loja <select id="opLojaForm"></select></label>
       <div class="aviso-erro" id="erroOp"></div>
       <div class="linha">
@@ -297,6 +297,7 @@
           ${Senhas.avatar({ operador_id: o.id, operador: o.nome, tem_foto: o.tem_foto, foto_versao: o.foto_versao })}
           <b>${esc(o.nome)}</b>
           <span class="muted">${esc(o.loja)} · código ${esc(o.codigo)}</span>
+          ${o.codigo.length !== 3 ? '<span style="color:var(--vermelho);font-weight:700;font-size:.85rem">Código antigo: edite e troque por 3 números</span>' : ''}
           <div class="acoes">
             <button class="btn secundario" data-editar="${o.id}">Editar</button>
             <button class="btn vermelho" data-remover="${o.id}">Remover</button>

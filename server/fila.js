@@ -116,8 +116,8 @@ function lerFoto(dataUrl) {
 
 function validarOperador({ nome, codigo }) {
   if (!nome || !String(nome).trim()) throw Object.assign(new Error('Informe o nome.'), { status: 400 });
-  if (!/^[0-9]{4}$/.test(String(codigo || ''))) {
-    throw Object.assign(new Error('O código precisa ter 4 números.'), { status: 400 });
+  if (!/^[0-9]{3}$/.test(String(codigo || ''))) {
+    throw Object.assign(new Error('O código precisa ter 3 números.'), { status: 400 });
   }
 }
 
@@ -170,7 +170,7 @@ async function fotoOperador(id) {
 }
 
 async function operadorPorCodigo(lojaId, cod) {
-  if (!/^[0-9]{4}$/.test(String(cod || ''))) return null;
+  if (!/^[0-9]{3}$/.test(String(cod || ''))) return null;
   const { rows } = await pool.query(
     'SELECT id, nome FROM operadores WHERE loja_id = $1 AND codigo = $2 AND ativo',
     [lojaId, String(cod)]

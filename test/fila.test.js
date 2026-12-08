@@ -16,9 +16,9 @@ test.before(async () => {
   await migrar();
   L1 = (await pool.query('SELECT id FROM lojas')).rows[0].id;
   L2 = (await fila.criarLoja('Loja 2')).id;
-  ana = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Ana', codigo: '1111', foto: FOTO })).id, nome: 'Ana' };
-  bia = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Bia', codigo: '2222' })).id, nome: 'Bia' };
-  caio = { id: (await fila.criarOperador({ loja_id: L2, nome: 'Caio', codigo: '1111' })).id, nome: 'Caio' };
+  ana = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Ana', codigo: '111', foto: FOTO })).id, nome: 'Ana' };
+  bia = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Bia', codigo: '222' })).id, nome: 'Bia' };
+  caio = { id: (await fila.criarOperador({ loja_id: L2, nome: 'Caio', codigo: '111' })).id, nome: 'Caio' };
 });
 test.after(() => pool.end());
 
@@ -47,9 +47,9 @@ test('migração aproveita um banco da versão anterior', async () => {
   await migrar();
   L1 = (await pool.query('SELECT id FROM lojas')).rows[0].id;
   L2 = (await fila.criarLoja('Loja 2')).id;
-  ana = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Ana', codigo: '1111', foto: FOTO })).id, nome: 'Ana' };
-  bia = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Bia', codigo: '2222' })).id, nome: 'Bia' };
-  caio = { id: (await fila.criarOperador({ loja_id: L2, nome: 'Caio', codigo: '1111' })).id, nome: 'Caio' };
+  ana = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Ana', codigo: '111', foto: FOTO })).id, nome: 'Ana' };
+  bia = { id: (await fila.criarOperador({ loja_id: L1, nome: 'Bia', codigo: '222' })).id, nome: 'Bia' };
+  caio = { id: (await fila.criarOperador({ loja_id: L2, nome: 'Caio', codigo: '111' })).id, nome: 'Caio' };
 });
 
 test('cada loja tem sua própria numeração', async () => {
@@ -88,23 +88,26 @@ test('uma loja não chama senhas da outra', async () => {
 });
 
 test('código do operador vale só na loja dele', async () => {
-  assert.strictEqual((await fila.operadorPorCodigo(L1, '1111')).nome, 'Ana');
-  assert.strictEqual((await fila.operadorPorCodigo(L2, '1111')).nome, 'Caio');
-  assert.strictEqual(await fila.operadorPorCodigo(L2, '2222'), null);
-  assert.strictEqual(await fila.operadorPorCodigo(L1, 'abcd'), null);
+  assert.strictEqual((await fila.operadorPorCodigo(L1, '111')).nome, 'Ana');
+  assert.strictEqual((await fila.operadorPorCodigo(L2, '111')).nome, 'Caio');
+  assert.strictEqual(await fila.operadorPorCodigo(L2, '222'), null);
+  assert.strictEqual(await fila.operadorPorCodigo(L1, 'abc'), null);
 });
 
 test('não aceita código repetido na mesma loja, mas aceita após desativar', async () => {
-  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: 'Outra', codigo: '2222' }), /código/);
-  const t = await fila.criarOperador({ loja_id: L1, nome: 'Temp', codigo: '9999' });
+  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: 'Outra', codigo: '222' }), /código/);
+  const t = await fila.criarOperador({ loja_id: L1, nome: 'Temp', codigo: '999' });
   await fila.desativarOperador(t.id);
-  assert.ok(await fila.criarOperador({ loja_id: L1, nome: 'Nova', codigo: '9999' }));
+  assert.ok(await fila.criarOperador({ loja_id: L1, nome: 'Nova', codigo: '999' }));
 });
 
 test('valida nome, código e foto', async () => {
-  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: '', codigo: '1234' }), /nome/);
-  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: 'X', codigo: '12' }), /4 números/);
-  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: 'X', codigo: '1235', foto: 'data:text/html;base64,AAAA' }), /Foto/);
+  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: '', codigo: '123' }), /nome/);
+  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: 'X', codigo: '12' }), /3 números/);
+  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: 'X', codigo: '1234' }), /3 números/);
+  // Operador antigo, cadastrado com 4 números antes da mudança: o banco continua aceitando.
+  await pool.query("INSERT INTO operadores (loja_id, nome, codigo) VALUES ($1, 'Antigo', '4321')", [L1]);
+  await assert.rejects(fila.criarOperador({ loja_id: L1, nome: 'X', codigo: '125', foto: 'data:text/html;base64,AAAA' }), /Foto/);
 });
 
 test('a chamada guarda o operador e a TV recebe nome e foto', async () => {
@@ -120,10 +123,10 @@ test('a chamada guarda o operador e a TV recebe nome e foto', async () => {
 });
 
 test('trocar a foto aumenta a versão (para a TV não usar a antiga)', async () => {
-  await fila.atualizarOperador(ana.id, { nome: 'Ana', codigo: '1111', foto: FOTO });
+  await fila.atualizarOperador(ana.id, { nome: 'Ana', codigo: '111', foto: FOTO });
   const ops = await fila.listarOperadores(L1);
   assert.strictEqual(ops.find((o) => o.id === ana.id).foto_versao, 2);
-  await fila.atualizarOperador(ana.id, { nome: 'Ana Paula', codigo: '1111' });
+  await fila.atualizarOperador(ana.id, { nome: 'Ana Paula', codigo: '111' });
   const o = (await fila.listarOperadores(L1)).find((x) => x.id === ana.id);
   assert.strictEqual(o.nome, 'Ana Paula');
   assert.strictEqual(o.foto_versao, 2);
@@ -146,7 +149,7 @@ test('dois operadores atendem ao mesmo tempo e chamar a próxima finaliza só a 
 test('dois operadores nunca chamam a mesma senha', async () => {
   await zerarSenhas();
   const ops = [];
-  for (let i = 0; i < 5; i++) ops.push({ id: (await fila.criarOperador({ loja_id: L2, nome: 'Op' + i, codigo: '50' + i + '0' })).id });
+  for (let i = 0; i < 5; i++) ops.push({ id: (await fila.criarOperador({ loja_id: L2, nome: 'Op' + i, codigo: '5' + i + '0' })).id });
   for (let i = 0; i < 10; i++) await fila.emitir(L2, 'N');
   const r = await Promise.all(ops.map((o) => fila.chamarProxima(L2, o)));
   assert.strictEqual(new Set(r.map((s) => s.codigo)).size, 5);

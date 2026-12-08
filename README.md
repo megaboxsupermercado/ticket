@@ -6,7 +6,7 @@ Sistema de senhas para o açougue, com várias lojas: o cliente retira a senha n
 | --- | --- | --- |
 | Totem | `/totem?chave=CHAVE` (dentro do app Android) | Cliente |
 | TV | `/painel?chave=CHAVE` | TV do açougue |
-| Balcão | `/balcao?chave=CHAVE` | Atendentes (código de 4 números a cada chamada) |
+| Balcão | `/balcao?chave=CHAVE` | Atendentes (código de 3 números a cada chamada) |
 | Painel do dono | `/dono` | Dono (`SENHA_DONO`): ao vivo, relatórios, operadores e lojas |
 
 Nos momentos sem chamadas, a TV pode passar um **vídeo institucional** (enviado no painel do dono, aba Lojas), que para sozinho quando uma senha é chamada.
