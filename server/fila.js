@@ -25,10 +25,14 @@ async function transacao(fn) {
 }
 
 // ---------- Lojas ----------
+// Aceita a chave com espaços nas pontas e maiúsculas/minúsculas trocadas (teclados de TV e celular
+// costumam pôr maiúscula na primeira letra). Se duas chaves só diferirem nisso, vale a idêntica.
 async function lojaPorChave(chave) {
-  if (!chave) return null;
+  const c = String(chave || '').trim();
+  if (!c) return null;
   const { rows } = await pool.query(
-    'SELECT id, nome, video_id, video_apos_seg, video_som FROM lojas WHERE chave = $1', [String(chave)]
+    `SELECT id, nome, video_id, video_apos_seg, video_som FROM lojas
+      WHERE lower(chave) = lower($1) ORDER BY (chave = $1) DESC, id LIMIT 1`, [c]
   );
   return rows[0] || null;
 }

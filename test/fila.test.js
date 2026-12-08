@@ -27,6 +27,15 @@ test('migração cria a primeira loja com a chave antiga', async () => {
   assert.strictEqual(l.id, L1);
 });
 
+test('chave da loja aceita espaços e maiúsculas digitados sem querer', async () => {
+  const { chave } = (await pool.query('SELECT chave FROM lojas WHERE id = $1', [L2])).rows[0];
+  const digitada = '  ' + chave.charAt(0).toUpperCase() + chave.slice(1) + ' ';
+  assert.strictEqual((await fila.lojaPorChave(digitada)).id, L2);
+  assert.strictEqual((await fila.lojaPorChave(chave.toUpperCase())).id, L2);
+  assert.strictEqual(await fila.lojaPorChave(chave + 'x'), null);
+  assert.strictEqual(await fila.lojaPorChave('   '), null);
+});
+
 test('migração aproveita um banco da versão anterior', async () => {
   await pool.query('DROP TABLE IF EXISTS senhas, estado_fila, operadores, lojas CASCADE');
   await pool.query(`CREATE TABLE senhas (id SERIAL PRIMARY KEY, dia DATE NOT NULL, tipo CHAR(1) NOT NULL,
