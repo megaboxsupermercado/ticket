@@ -7,28 +7,42 @@
 <title>Totem · Senhas do Açougue</title>
 <link rel="stylesheet" href="/css/base.css">
 <style>
-  body { display: flex; flex-direction: column; align-items: center; justify-content: center;
-         gap: 4vmin; padding: 4vmin; user-select: none; -webkit-user-select: none; overflow: hidden; }
-  .topo { padding: 3vmin 5vmin; text-align: center; width: min(92vw, 900px); }
-  .topo .logo { width: min(60vmin, 520px); margin: 0 auto; }
-  .topo h1 { margin: 2vmin 0 0; font-size: clamp(1.6rem, 5vmin, 3.2rem); letter-spacing: .04em; }
-  .topo .loja { font-weight: 700; color: var(--azul); }
-  .topo p { margin: .5vmin 0 0; font-size: clamp(1rem, 3vmin, 1.8rem); color: var(--cinza); }
-  .botoes { display: flex; gap: 4vmin; width: min(92vw, 900px); }
+  body { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; user-select: none; -webkit-user-select: none; overflow: hidden; }
+  .topo { display: grid; justify-items: center; gap: 1.6vmin; padding: 5vmin 5vmin 2vmin; text-align: center; }
+  .topo .logo-solta { width: min(52vmin, 440px); height: auto; filter: drop-shadow(0 .5vmin 1vmin rgba(0,53,97,.25)); }
+  .topo .pilula { font-size: clamp(1.4rem, 5vmin, 3rem); padding: .8vmin 5vmin; }
+  .topo .loja { margin: 0; font-weight: 800; font-size: clamp(1rem, 2.8vmin, 1.7rem); }
+  .centro { display: flex; align-items: center; justify-content: center; padding: 2vmin 5vmin 4vmin; }
+  .escolha { width: min(100%, 920px); padding: 4.4vmin 4.4vmin 5vmin; display: grid; gap: 3vmin; border-radius: 3.4vmin; }
+  .escolha .titulo-cartao { font-size: clamp(1.5rem, 5vmin, 3.2rem); }
+  .escolha .dica { margin: -1.6vmin 0 0; text-align: center; color: var(--cinza); font-weight: 600; font-size: clamp(1rem, 2.6vmin, 1.6rem); }
+  .botoes { display: flex; gap: 3vmin; }
   @media (orientation: portrait) { .botoes { flex-direction: column; } }
-  .tipo { flex: 1; min-height: 28vmin; border-radius: 28px; padding: 4vmin; display: flex;
-          flex-direction: column; align-items: center; justify-content: center; gap: 1.5vmin;
-          box-shadow: 0 8px 0 rgba(0,0,0,.18); transition: transform .08s; }
-  .tipo:active { transform: translateY(6px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
-  .tipo b { font-size: clamp(2rem, 7vmin, 4.4rem); }
-  .tipo span { font-size: clamp(1rem, 2.8vmin, 1.6rem); }
+  @media (orientation: landscape) {
+    .topo { padding-top: 3vmin; gap: 1.2vmin; }
+    .topo .logo-solta { width: auto; height: min(20vh, 190px); }
+    .topo .pilula { font-size: clamp(1.3rem, 4.4vmin, 2.6rem); }
+    .botoes .tipo { min-width: 0; padding: 3vmin 2.4vmin; }
+    .botoes .tipo b { font-size: clamp(1.6rem, 4.8vmin, 3.4rem); }
+  }
+  .tipo { flex: 1 1 0; min-height: 24vmin; border-radius: 2.6vmin; padding: 3.4vmin; display: flex;
+          flex-direction: column; align-items: center; justify-content: center; gap: 1.4vmin;
+          box-shadow: 0 .9vmin 0 rgba(0,35,65,.25); transition: transform .08s; }
+  .tipo:active { transform: translateY(.7vmin); box-shadow: 0 .2vmin 0 rgba(0,35,65,.25); }
+  .tipo b { font-size: clamp(2rem, 7.4vmin, 4.6rem); font-weight: 900; letter-spacing: .02em; line-height: 1; }
+  .tipo span { font-size: clamp(1rem, 2.6vmin, 1.6rem); font-weight: 600; max-width: 46ch; }
   .normal { background: var(--azul); color: var(--branco); }
-  .pref { background: var(--amarelo); color: var(--azul); border: 6px solid var(--azul); }
-  .retire { position: fixed; inset: 0; background: rgba(0, 53, 97, .92); color: var(--branco);
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; }
-  .retire .num { font-size: clamp(5rem, 28vmin, 16rem); font-weight: 800; color: var(--amarelo); line-height: 1; }
-  .retire p { font-size: clamp(1.4rem, 5vmin, 3rem); margin: 0; text-align: center; }
-  .rodape { position: fixed; bottom: 1.5vmin; font-size: 1rem; color: var(--azul); font-weight: 600; }
+  .pref { background: var(--fundo); color: var(--azul); }
+  .status:empty { display: none; }
+  .status { margin: 0; text-align: center; color: var(--vermelho); font-weight: 700; font-size: clamp(.95rem, 2.4vmin, 1.4rem); }
+  .rodape { padding: 2.6vmin 5vmin 3.4vmin; text-align: center; font-weight: 600; font-size: clamp(1rem, 2.8vmin, 1.7rem); border-radius: 0; }
+  .retire { position: fixed; inset: 0; z-index: 10; background: radial-gradient(circle at 50% 40%, var(--azul) 0%, var(--azul-escuro) 75%);
+            color: var(--branco); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4vmin; padding: 5vmin; text-align: center; }
+  .retire small { font-size: clamp(1.2rem, 4.4vmin, 2.8rem); letter-spacing: .3em; font-weight: 800; color: var(--amarelo); }
+  .retire .num { font-size: clamp(5rem, 30vmin, 18rem); font-weight: 900; line-height: .95; font-variant-numeric: tabular-nums; }
+  .retire .pilula { font-size: clamp(1.1rem, 4vmin, 2.4rem); padding: .8vmin 4vmin; }
+  .retire .pilula.P { background: var(--azul-escuro); color: var(--amarelo); border: .4vmin solid var(--amarelo); }
+  .retire p { font-size: clamp(1.2rem, 4.4vmin, 2.6rem); margin: 1vmin 0 0; font-weight: 700; }
   /* Ticket para impressão pelo navegador (teste ou RawBT) */
   #ticket { display: none; }
   @media print {
@@ -45,23 +59,30 @@
 </style>
 </head>
 <body>
-  <div class="topo cartao">
-    <img class="logo" src="/img/logo.png" alt="Megabox Supermercado">
-    <h1>AÇOUGUE</h1>
+  <header class="topo">
+    <img class="logo-solta" src="/img/logo.png" alt="Megabox Supermercado">
+    <span class="pilula">AÇOUGUE</span>
     <p class="loja" id="nomeLoja"></p>
-    <p>Toque para retirar sua senha</p>
-  </div>
+  </header>
 
-  <div class="botoes">
-    <button class="tipo normal" data-tipo="N"><b>NORMAL</b><span>Atendimento geral</span></button>
-    <button class="tipo pref" data-tipo="P"><b>PREFERENCIAL</b><span>Idosos 60+, gestantes, lactantes, pessoas com deficiência e com criança de colo</span></button>
-  </div>
+  <main class="centro">
+    <section class="escolha cartao">
+      <h1 class="titulo-cartao">RETIRE SUA SENHA</h1>
+      <p class="dica">Toque no tipo de atendimento</p>
+      <div class="botoes">
+        <button class="tipo normal" data-tipo="N"><b>NORMAL</b><span>Atendimento geral</span></button>
+        <button class="tipo pref" data-tipo="P"><b>PREFERENCIAL</b><span>Idosos 60+, gestantes, lactantes, pessoas com deficiência e com criança de colo</span></button>
+      </div>
+      <p class="status" id="status"></p>
+    </section>
+  </main>
 
-  <div class="rodape" id="status"></div>
+  <footer class="rodape faixa-escura">Acompanhe a chamada da sua senha na TV do açougue</footer>
 
   <div class="retire oculto" id="retire">
-    <p>Sua senha é</p>
+    <small>SUA SENHA</small>
     <div class="num" id="retireNum"></div>
+    <span class="pilula amarela" id="retireTipo"></span>
     <p id="retireMsg">Retire o papel e aguarde ser chamado no painel</p>
   </div>
 
@@ -113,6 +134,9 @@
       const s = await Senhas.api('/api/senhas', { metodo: 'POST', corpo: { tipo }, chave });
       const falha = imprimir(s);
       document.getElementById('retireNum').textContent = s.codigo;
+      const rt = document.getElementById('retireTipo');
+      rt.textContent = s.tipo === 'P' ? 'PREFERENCIAL' : 'NORMAL';
+      rt.className = 'pilula ' + (s.tipo === 'P' ? 'P' : 'amarela');
       document.getElementById('retireMsg').textContent = falha
         ? 'Impressora com problema. Memorize sua senha e aguarde no painel.'
         : 'Retire o papel e aguarde ser chamado no painel';
