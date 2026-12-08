@@ -35,7 +35,7 @@ async function exigirLoja(req, res, next) {
   }
 }
 
-// Avisa as telas da loja e o painel do dono que algo mudou.
+// Avisa as telas da loja e o painel do gestor que algo mudou.
 async function difundir(lojaId, chamada) {
   const estado = await fila.estadoPainel(lojaId);
   io.to(`loja:${lojaId}`).emit('estado', estado);
@@ -223,7 +223,9 @@ app.get('/api/dono/planilha', dono, ok(async (req, res) => {
 }));
 
 // Endereços antigos continuam funcionando.
-app.get('/relatorios', (req, res) => res.redirect('/dono'));
+app.get('/relatorios', (req, res) => res.redirect('/gestor'));
+// Painel do gestor (o endereço antigo /dono continua funcionando).
+app.get('/gestor', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'dono.html')));
 
 // Erros de envio (arquivo grande demais, JSON inválido) voltam com mensagem clara.
 app.use((err, req, res, next) => {

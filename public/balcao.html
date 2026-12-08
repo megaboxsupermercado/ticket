@@ -138,7 +138,7 @@
       estado = await Senhas.api('/api/balcao', { chave });
       render();
     } catch (e) {
-      if (e.status === 401) return pedirChave('Chave inválida. Confira com o dono.');
+      if (e.status === 401) return pedirChave('Chave inválida. Confira com o gestor.');
     }
   }
 
