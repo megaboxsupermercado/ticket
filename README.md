@@ -46,13 +46,13 @@ Qualquer outra hospedagem com Node.js e PostgreSQL também serve: basta definir 
 
 ## Totem (Android + Epson TM-T20X por USB)
 
-O app fica em `android/`. A cada envio para o GitHub, a aba **Actions > App Android (totem e TV)** gera o APK (`app-senhas-apk`). O mesmo APK serve para o totem e para a TV.
+O app fica em `android/`. A cada envio para o GitHub, a aba **Actions > App Android (totem e TV)** gera o APK (`app-senhas-apk`). O mesmo APK serve para o totem, a TV e o tablet do balcão.
 
 1. Instale o APK no totem (permita "fontes desconhecidas").
 2. Ligue a TM-T20X no USB do totem. Quando o Android perguntar, abra com **Senhas Açougue** e marque "usar sempre".
 3. Na primeira abertura, escolha **Totem**, confira o endereço do sistema (já vem preenchido com `https://senhas-acougue.onrender.com`), informe a chave da loja e toque em **Imprimir teste**.
 4. Em *Configurações > Tela inicial*, escolha **Senhas Açougue** para o app abrir sozinho ao ligar.
-5. Para voltar à configuração depois: toque **7 vezes seguidas no canto superior esquerdo**.
+5. Para voltar à configuração depois: toque **7 vezes seguidas no canto superior esquerdo** e digite a senha do painel do gestor.
 
 O app imprime direto pelo cabo USB em ESC/POS (sem driver): logo, "AÇOUGUE", a senha em letra grande, data, hora e corte do papel.
 
@@ -66,6 +66,17 @@ Use o mesmo APK do totem (não precisa de Fully Kiosk nem de outro navegador).
 4. **TV em pé (vertical):** na mesma configuração, em *Posição da TV*, escolha **Em pé (girar à direita)** ou **Em pé (girar à esquerda)**, conforme o lado em que a TV foi pendurada. A tela muda para o layout vertical. Num navegador comum, use `?girar=90` ou `?girar=270` no endereço do painel.
 5. Para voltar à configuração: aperte **VOLTAR 5 vezes seguidas** no controle remoto (ou o botão MENU, se houver).
 6. A voz usa o leitor de texto do Android: confira se a voz em português está instalada em *Configurações > Idioma > Saída de texto para fala*.
+
+## Tablet do operador (balcão travado)
+
+Use o mesmo APK. O tablet fica preso na tela do balcão, com uma calculadora embutida (botão **Calculadora**), e o operador não consegue abrir outros apps.
+
+1. Nas configurações do tablet, ative **Fixar app** (em *Segurança*; o nome varia por marca) e a opção **Pedir PIN/padrão antes de liberar**. Defina um PIN de bloqueio de tela que só o gestor saiba.
+2. Instale o APK, abra **Senhas Açougue**, escolha **Balcão (tablet do operador)**, informe a chave da loja e toque em **Salvar**. Confirme "Fixar app" quando o Android perguntar.
+3. Toque em **Liberar abrir sozinho ao ligar** e ative *Sobrepor a outros apps*.
+4. Para voltar à configuração: toque **7 vezes seguidas no canto superior esquerdo** e digite a senha do painel do gestor. Para soltar o tablet de vez, use **Sair do app** na configuração (ou o gesto de desafixar do Android, que pede o PIN).
+
+No navegador comum, o balcão continua em `/balcao` com a mesma calculadora.
 
 ## Variáveis de ambiente
 
