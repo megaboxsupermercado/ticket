@@ -19,16 +19,16 @@
      e rodapé azul-escuro. A margem nas bordas protege do "overscan" (TVs cortam um pedaço das bordas). */
 
   /* Topo */
-  .topo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 3vmin;
-          padding: 3.4vmin 5vmin 1vmin; color: var(--azul); }
-  .topo .marca { display: flex; }
-  .topo .marca img { height: 11vmin; width: auto; max-width: none; flex: none; filter: drop-shadow(0 .4vmin .8vmin rgba(0,53,97,.25)); }
+  .topo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 3vmin;
+          padding: 3.4vmin 5vmin 1.4vmin; color: var(--azul); }
+  .topo .marca { display: flex; justify-self: start; }
+  .topo .marca img { height: 15vmin; width: auto; max-width: none; flex: none; filter: drop-shadow(0 .4vmin .8vmin rgba(0,53,97,.25)); }
   .topo .titulo { text-align: center; min-width: 0; }
   .topo h1 { display: inline-block; margin: 0; background: var(--azul); color: var(--branco); border-radius: 999px;
-             padding: .9vmin 4vmin; font-size: 4.4vmin; letter-spacing: .04em; font-weight: 900; }
-  .topo .loja { margin-top: 1vmin; font-size: 2.6vmin; font-weight: 800; }
-  .topo .relogio { text-align: right; font-size: 7vmin; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: .02em; }
-  .topo .relogio small { display: block; font-size: 2.3vmin; font-weight: 600; margin-top: .8vmin; white-space: nowrap; letter-spacing: 0; }
+             padding: 1vmin 6vmin; font-size: 5.6vmin; letter-spacing: .04em; font-weight: 900; }
+  .topo .loja { margin-top: 1.2vmin; font-size: 3vmin; font-weight: 800; }
+  .topo .relogio { justify-self: end; text-align: right; font-size: 9vmin; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: .02em; }
+  .topo .relogio small { display: block; font-size: 2.8vmin; font-weight: 600; margin-top: .8vmin; white-space: nowrap; letter-spacing: 0; }
   .topo .relogio small b { font-weight: 800; }
 
   /* Área central */
@@ -94,8 +94,12 @@
             align-items: center; justify-content: center; font-size: 5vmin; font-weight: 700; text-align: center; padding: 5vmin; cursor: pointer; }
 
   /* ----- TV em pé (vertical): só muda a disposição ----- */
-  html.vertical .topo { padding: 5vmin 6vmin 1vmin; gap: 2.4vmin; }
+  html.vertical .topo { grid-template-columns: auto 1fr auto; padding: 5vmin 6vmin 1vmin; gap: 2.4vmin; }
   html.vertical .topo .marca img { height: 10.5vmin; }
+  html.vertical .topo h1 { font-size: 4.4vmin; padding: .9vmin 4vmin; }
+  html.vertical .topo .loja { margin-top: 1vmin; font-size: 2.6vmin; }
+  html.vertical .topo .relogio { font-size: 7vmin; }
+  html.vertical .topo .relogio small { font-size: 2.3vmin; }
   html.vertical .topo .relogio small .dia, html.vertical .topo .relogio small b { display: block; }
   html.vertical .meio { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 3vmin; padding: 2vmin 6vmin 3vmin; }
   html.vertical .atual .faixa { font-size: 5vmin; padding-top: 4vmin; }
