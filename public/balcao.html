@@ -72,7 +72,7 @@
   <div class="modal oculto" id="modal">
     <div class="teclado cartao" id="teclado">
       <h3>Digite seu código</h3>
-      <div class="pontos" id="pontos"><i></i><i></i><i></i><i></i></div>
+      <div class="pontos" id="pontos"><i></i><i></i><i></i></div>
       <div class="aviso-erro" id="erroCodigo"></div>
       <div class="teclas" id="teclas">
         <button>1</button><button>2</button><button>3</button>
@@ -90,6 +90,7 @@
   const esc = Senhas.esc;
   let chave = Senhas.chaveLoja();
   let estado = { atendendo: [], espera: { N: 0, P: 0 } };
+  const DIGITOS = 3; // tamanho do código do operador
   let socket = null, codigo = '', enviando = false, timerAviso;
 
   function aviso(texto, bom) {
@@ -155,13 +156,13 @@
     if (!b) return;
     if (b.dataset.acao === 'cancelar') return fecharTeclado();
     if (b.dataset.acao === 'apagar') { codigo = codigo.slice(0, -1); return pintarPontos(); }
-    if (codigo.length >= 4) return;
+    if (codigo.length >= DIGITOS) return;
     codigo += b.textContent; pintarPontos();
-    if (codigo.length === 4) enviarCodigo();
+    if (codigo.length === DIGITOS) enviarCodigo();
   });
   document.addEventListener('keydown', (ev) => {
     if (el('modal').classList.contains('oculto')) return;
-    if (/^[0-9]$/.test(ev.key) && codigo.length < 4) { codigo += ev.key; pintarPontos(); if (codigo.length === 4) enviarCodigo(); }
+    if (/^[0-9]$/.test(ev.key) && codigo.length < DIGITOS) { codigo += ev.key; pintarPontos(); if (codigo.length === DIGITOS) enviarCodigo(); }
     else if (ev.key === 'Backspace') { codigo = codigo.slice(0, -1); pintarPontos(); }
     else if (ev.key === 'Escape') fecharTeclado();
   });

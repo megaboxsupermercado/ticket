@@ -30,7 +30,7 @@ async function migrar() {
       id        SERIAL PRIMARY KEY,
       loja_id   INTEGER     NOT NULL REFERENCES lojas(id),
       nome      TEXT        NOT NULL,
-      codigo    TEXT        NOT NULL CHECK (codigo ~ '^[0-9]{4}$'),
+      codigo    TEXT        NOT NULL,
       foto      BYTEA,
       foto_tipo TEXT,
       foto_versao INTEGER   NOT NULL DEFAULT 0,
@@ -38,6 +38,9 @@ async function migrar() {
       criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     CREATE UNIQUE INDEX IF NOT EXISTS operadores_codigo_ativo ON operadores (loja_id, codigo) WHERE ativo;
+    -- Código do operador: 3 números (operadores antigos, de 4 números, continuam válidos até serem editados).
+    ALTER TABLE operadores DROP CONSTRAINT IF EXISTS operadores_codigo_check;
+    ALTER TABLE operadores ADD CONSTRAINT operadores_codigo_check CHECK (codigo ~ '^[0-9]{3,4}$');
 
     CREATE TABLE IF NOT EXISTS senhas (
       id            SERIAL PRIMARY KEY,
