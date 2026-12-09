@@ -6,60 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Totem · Senhas do Açougue</title>
 <link rel="stylesheet" href="/css/base.css">
-<style>
-  /* minmax(0, 1fr): nada alarga a página além da tela (em celular, um texto grande empurrava o cartão para fora). */
-  body { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: minmax(0, 1fr);
-         user-select: none; -webkit-user-select: none; overflow-x: hidden; overflow-y: auto; }
-  .topo { display: grid; justify-items: center; gap: 1.6vmin; padding: 5vmin 5vmin 2vmin; text-align: center; }
-  .topo .logo-solta { width: min(52vmin, 440px); height: auto; filter: drop-shadow(0 .5vmin 1vmin rgba(0,53,97,.25)); }
-  .topo .pilula { font-size: clamp(1.4rem, 5vmin, 3rem); padding: .8vmin 5vmin; }
-  .topo .loja { margin: 0; font-weight: 800; font-size: clamp(1rem, 2.8vmin, 1.7rem); }
-  .centro { display: flex; align-items: center; justify-content: center; padding: 2vmin 5vmin 4vmin; }
-  .escolha { width: min(100%, 920px); min-width: 0; padding: 4.4vmin 4.4vmin 5vmin; display: grid; gap: 3vmin; border-radius: 3.4vmin; }
-  .escolha .titulo-cartao { font-size: clamp(1.3rem, min(5vmin, 7vw), 3.2rem); }
-  .escolha .dica { margin: -1.6vmin 0 0; text-align: center; color: var(--cinza); font-weight: 600; font-size: clamp(1rem, 2.6vmin, 1.6rem); }
-  .botoes { display: flex; gap: 3vmin; min-width: 0; }
-  /* Em pé, um botão embaixo do outro, cada um com a altura do seu texto (sem encolher e sobrepor). */
-  @media (orientation: portrait) { .botoes { flex-direction: column; } .botoes .tipo { flex: none; } }
-  @media (orientation: landscape) {
-    .topo { padding-top: 3vmin; gap: 1.2vmin; }
-    .topo .logo-solta { width: auto; height: min(20vh, 190px); }
-    .topo .pilula { font-size: clamp(1.3rem, 4.4vmin, 2.6rem); }
-    .botoes .tipo { min-width: 0; padding: 3vmin 2.4vmin; }
-    .botoes .tipo b { font-size: clamp(1.6rem, 4.8vmin, 3.4rem); }
-  }
-  .tipo { flex: 1 1 0; min-width: 0; min-height: 24vmin; border-radius: 2.6vmin; padding: 3.4vmin; display: flex;
-          flex-direction: column; align-items: center; justify-content: center; gap: 1.4vmin;
-          box-shadow: 0 .9vmin 0 rgba(0,35,65,.25); transition: transform .08s; }
-  .tipo:active { transform: translateY(.7vmin); box-shadow: 0 .2vmin 0 rgba(0,35,65,.25); }
-  .tipo b { font-size: clamp(1.6rem, min(7.4vmin, 8.6vw), 4.6rem); font-weight: 900; letter-spacing: .02em; line-height: 1; max-width: 100%; overflow-wrap: anywhere; }
-  .tipo span { font-size: clamp(.95rem, 2.6vmin, 1.6rem); font-weight: 600; max-width: 46ch; }
-  .normal { background: var(--azul); color: var(--branco); }
-  .pref { background: var(--fundo); color: var(--azul); }
-  .status:empty { display: none; }
-  .status { margin: 0; text-align: center; color: var(--vermelho); font-weight: 700; font-size: clamp(.95rem, 2.4vmin, 1.4rem); }
-  .rodape { padding: 2.6vmin 5vmin 3.4vmin; text-align: center; font-weight: 600; font-size: clamp(1rem, 2.8vmin, 1.7rem); border-radius: 0; }
-  .retire { position: fixed; inset: 0; z-index: 10; background: radial-gradient(circle at 50% 40%, var(--azul) 0%, var(--azul-escuro) 75%);
-            color: var(--branco); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4vmin; padding: 5vmin; text-align: center; }
-  .retire small { font-size: clamp(1.2rem, 4.4vmin, 2.8rem); letter-spacing: .3em; font-weight: 800; color: var(--amarelo); }
-  .retire .num { font-size: clamp(5rem, 30vmin, 18rem); font-weight: 900; line-height: .95; font-variant-numeric: tabular-nums; }
-  .retire .pilula { font-size: clamp(1.1rem, 4vmin, 2.4rem); padding: .8vmin 4vmin; }
-  .retire .pilula.P { background: var(--azul-escuro); color: var(--amarelo); border: .4vmin solid var(--amarelo); }
-  .retire p { font-size: clamp(1.2rem, 4.4vmin, 2.6rem); margin: 1vmin 0 0; font-weight: 700; }
-  /* Ticket para impressão pelo navegador (teste ou RawBT) */
-  #ticket { display: none; }
-  @media print {
-    @page { size: 80mm auto; margin: 0; }
-    body { background: none !important; display: block; padding: 0; }
-    body > *:not(#ticket) { display: none !important; }
-    #ticket { display: block; width: 72mm; margin: 0 auto; text-align: center; color: #000; font-family: Arial, sans-serif; }
-    #ticket img { width: 50mm; filter: grayscale(1) contrast(1.4); }
-    #ticket .setor { font-size: 14pt; font-weight: 700; margin: 2mm 0; }
-    #ticket .cod { font-size: 44pt; font-weight: 800; margin: 2mm 0; }
-    #ticket .t { font-size: 12pt; }
-    #ticket .p { font-size: 10pt; margin-top: 3mm; }
-  }
-</style>
+<link rel="stylesheet" href="/css/totem.css">
 </head>
 <body>
   <header class="topo">
@@ -99,63 +46,10 @@
     <div class="p">Aguarde ser chamado no painel</div>
   </div>
 
-<script src="/js/comum.js"></script>
-<script>
-  const chave = Senhas.chaveLoja();
-  const botoes = document.querySelectorAll('.tipo');
-  const status = document.getElementById('status');
-  if (!chave) status.textContent = 'Configure a chave da loja no endereço (?chave=...)';
-  Senhas.api('/api/loja', { chave }).then((l) => {
-    document.getElementById('nomeLoja').textContent = l.nome;
-    document.getElementById('tkLoja').textContent = l.nome;
-  }).catch(() => {});
-
-  function imprimir(s) {
-    const d = new Date(s.emitida_em);
-    const dados = {
-      codigo: s.codigo,
-      tipo: s.tipo === 'P' ? 'PREFERENCIAL' : 'NORMAL',
-      data: d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
-      hora: d.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }),
-    };
-    // No app Android do totem, a impressão vai direto para a TM-T20X pelo USB.
-    if (window.AndroidImpressora) {
-      const r = window.AndroidImpressora.imprimir(JSON.stringify(dados));
-      return r === 'ok' ? null : r;
-    }
-    // Fora do app: imprime pelo navegador (útil para testes ou com o app RawBT).
-    document.getElementById('tkTipo').textContent = dados.tipo;
-    document.getElementById('tkCod').textContent = dados.codigo;
-    document.getElementById('tkData').textContent = dados.data + ' ' + dados.hora;
-    window.print();
-    return null;
-  }
-
-  async function retirar(tipo) {
-    botoes.forEach((b) => (b.disabled = true));
-    try {
-      const s = await Senhas.api('/api/senhas', { metodo: 'POST', corpo: { tipo }, chave });
-      const falha = imprimir(s);
-      document.getElementById('retireNum').textContent = s.codigo;
-      const rt = document.getElementById('retireTipo');
-      rt.textContent = s.tipo === 'P' ? 'PREFERENCIAL' : 'NORMAL';
-      rt.className = 'pilula ' + (s.tipo === 'P' ? 'P' : 'amarela');
-      document.getElementById('retireMsg').textContent = falha
-        ? 'Impressora com problema. Memorize sua senha e aguarde no painel.'
-        : 'Retire o papel e aguarde ser chamado no painel';
-      document.getElementById('retire').classList.remove('oculto');
-      status.textContent = '';
-      setTimeout(() => {
-        document.getElementById('retire').classList.add('oculto');
-        botoes.forEach((b) => (b.disabled = false));
-      }, falha ? 8000 : 4000);
-    } catch (e) {
-      status.textContent = 'Não foi possível gerar a senha: ' + e.message;
-      setTimeout(() => botoes.forEach((b) => (b.disabled = false)), 1500);
-    }
-  }
-
-  botoes.forEach((b) => b.addEventListener('click', () => retirar(b.dataset.tipo)));
-</script>
+<script src="/js/comum/config.js"></script>
+<script src="/js/comum/api.js"></script>
+<script src="/js/comum/formato.js"></script>
+<script src="/js/comum/aviso.js"></script>
+<script src="/js/totem.js"></script>
 </body>
 </html>

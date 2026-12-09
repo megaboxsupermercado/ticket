@@ -6,91 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel do gestor · Senhas do Açougue</title>
 <link rel="stylesheet" href="/css/base.css">
-<style>
-  .tela { max-width: 1180px; margin: 0 auto; padding: 18px 16px 32px; display: grid; gap: 16px; }
-  .abas { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 999px; justify-self: center; }
-  .abas button { background: none; color: var(--azul); font-weight: 800; padding: 10px 20px; border-radius: 999px; }
-  .abas button.ativa { background: var(--azul); color: var(--branco); }
-  @media (max-width: 560px) {
-    .abas { border-radius: 20px; justify-self: stretch; justify-content: center; }
-    .abas button { padding: 9px 14px; }
-    .numeros b { font-size: 1.35rem; }
-  }
-  .sair { background: var(--branco); color: var(--azul); font-weight: 800; padding: 9px 18px; border-radius: 999px; box-shadow: 0 3px 10px rgba(0,53,97,.15); }
-  h2 { margin: 0 0 10px; font-size: 1.05rem; }
-  .bloco { padding: 16px 18px; overflow-x: auto; }
-  .tabela { overflow: hidden; }
-  .tabela .rolagem { overflow-x: auto; padding: 6px 18px 14px; }
-  .tabela .corpo { padding: 14px 18px 18px; display: grid; gap: 10px; }
-  .muted { color: var(--cinza); }
-  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-
-  /* Ao vivo */
-  .loja-vivo { overflow: hidden; }
-  .loja-vivo .corpo { padding: 16px 18px 18px; display: grid; gap: 14px; }
-  .ponto { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 800; color: var(--amarelo); }
-  .ponto::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--amarelo); animation: pulsa 1.6s infinite; }
-  @keyframes pulsa { 50% { opacity: .3; } }
-  .numeros { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .numeros div { background: #f2f5f8; border-radius: 12px; padding: 10px; }
-  .numeros small { display: block; color: var(--cinza); font-weight: 600; font-size: .78rem; }
-  .numeros b { font-size: 1.7rem; font-variant-numeric: tabular-nums; }
-  .numeros .destaque { background: var(--azul-escuro); color: var(--branco); }
-  .numeros .destaque small, .numeros .destaque .muted { color: rgba(255,255,255,.8); }
-  .numeros .destaque b { color: var(--amarelo); }
-  .numeros .alerta b { color: var(--vermelho); }
-  .chips { display: grid; gap: 8px; }
-  .chip { display: flex; align-items: center; gap: 10px; background: #f7f9fb; border-radius: 12px; padding: 8px 10px; }
-  .chip .avatar { width: 40px; height: 40px; font-size: 15px; border: 0; }
-  .chip b { font-size: 1.15rem; }
-  .chip .tempo { color: var(--cinza); font-size: .85rem; font-weight: 600; margin-left: auto; }
-
-  /* Relatórios */
-  .filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; padding: 14px 18px; }
-  .filtros label, .form label { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--cinza); }
-  .filtros input, .filtros select, .form input, .form select {
-    padding: 9px 10px; border: 2px solid #c9d3dc; border-radius: 8px; color: var(--azul); background: #fff; font: inherit; }
-  .filtros .btn { padding: 10px 14px; font-size: .95rem; }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-  .kpi { padding: 16px; }
-  .kpi small { display: block; color: var(--cinza); font-weight: 600; font-size: .85rem; }
-  .kpi b { display: block; font-size: 1.9rem; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .kpi span { font-size: .8rem; color: var(--cinza); }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid #e5ebf0; white-space: nowrap; }
-  th:first-child, td:first-child { text-align: left; }
-  th { color: var(--cinza); font-size: .85rem; }
-  td .pessoa { display: flex; align-items: center; gap: 10px; }
-  td .avatar { width: 34px; height: 34px; font-size: 13px; border-color: #e5ebf0; }
-
-  /* Operadores */
-  .ops { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
-  .op { padding: 16px; display: grid; justify-items: center; gap: 6px; text-align: center; }
-  .op .avatar { width: 96px; height: 96px; font-size: 32px; border-color: var(--amarelo); }
-  .op b { font-size: 1.1rem; }
-  .op .acoes { display: flex; gap: 8px; margin-top: 6px; }
-  .op .acoes .btn { padding: 8px 12px; font-size: .9rem; }
-  .barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 18px; }
-
-  .modal { position: fixed; inset: 0; background: rgba(0, 35, 65, .6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
-  .form { width: min(420px, 100%); padding: 0 0 22px; display: grid; gap: 12px; max-height: 92vh; overflow: auto; }
-  .form > :not(.cartao-cab) { margin-left: 22px; margin-right: 22px; }
-  .form .cartao-cab { position: sticky; top: 0; z-index: 1; }
-  .foto-prev { display: flex; align-items: center; gap: 14px; }
-  .foto-prev .avatar { width: 88px; height: 88px; font-size: 28px; border-color: var(--amarelo); }
-  .form .linha { display: flex; gap: 10px; justify-content: flex-end; }
-
-  /* Lojas */
-  .loja-cfg { overflow: hidden; }
-  .loja-cfg .corpo { padding: 16px 18px 18px; display: grid; gap: 12px; }
-  .loja-cfg .campos { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
-  @media (max-width: 640px) { .loja-cfg .campos { grid-template-columns: 1fr; } }
-  .links { display: grid; gap: 6px; }
-  .links div { display: flex; gap: 8px; align-items: center; background: #f2f5f8; border-radius: 8px; padding: 8px 10px; font-size: .9rem; }
-  .links code { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .links button { background: none; color: var(--azul); font-weight: 700; text-decoration: underline; }
-  .ok { color: var(--verde); font-weight: 700; min-height: 1.2em; }
-</style>
+<link rel="stylesheet" href="/css/gestor.css">
 </head>
 <body>
   <div class="entrada oculto" id="formLogin">
@@ -120,7 +36,7 @@
     <section id="aba-vivo" class="grade"></section>
 
     <!-- RELATÓRIOS -->
-    <section id="aba-relatorios" class="oculto" style="display:grid;gap:16px">
+    <section id="aba-relatorios" class="oculto pilha">
       <div class="filtros cartao">
         <label>Loja <select id="relLoja"></select></label>
         <label>De <input type="date" id="de"></label>
@@ -139,46 +55,45 @@
     </section>
 
     <!-- OPERADORES -->
-    <section id="aba-operadores" class="oculto" style="display:grid;gap:16px">
+    <section id="aba-operadores" class="oculto pilha">
       <div class="barra cartao">
-        <label class="muted" style="font-weight:600">Loja
-          <select id="opLoja" style="margin-left:6px;padding:8px;border:2px solid #c9d3dc;border-radius:8px;color:var(--azul)"></select></label>
+        <label class="muted rotulo">Loja
+          <select id="opLoja" class="campo-curto"></select></label>
         <button class="btn" id="novoOp" type="button">+ Novo operador</button>
       </div>
       <div class="ops" id="ops"></div>
     </section>
 
     <!-- LOJAS -->
-    <section id="aba-lojas" class="oculto" style="display:grid;gap:16px">
-      <div id="lojas" style="display:grid;gap:16px"></div>
+    <section id="aba-lojas" class="oculto pilha">
+      <div id="lojas" class="pilha"></div>
       <div class="tabela cartao">
         <h2 class="cartao-cab">Vídeos institucionais</h2>
         <div class="corpo">
-        <span class="muted" style="font-size:.9rem">Envie um vídeo MP4 (até 100 MB) e escolha acima em qual loja ele passa. Ele aparece na TV quando ficar um tempo sem chamadas e para sozinho quando uma senha é chamada.</span>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <label class="btn" style="cursor:pointer">Enviar vídeo<input type="file" id="arquivoVideo" accept="video/mp4,video/webm" style="display:none"></label>
-          <span id="progressoVideo" class="muted" style="font-weight:600"></span>
+        <span class="muted explica">Envie um vídeo MP4 (até <span id="limiteVideo">100</span> MB) e escolha acima em qual loja ele passa. Ele aparece na TV quando ficar um tempo sem chamadas e para sozinho quando uma senha é chamada.</span>
+        <div class="linha-envio">
+          <label class="btn arquivo">Enviar vídeo<input type="file" id="arquivoVideo" accept="video/mp4,video/webm"></label>
+          <span id="progressoVideo" class="muted rotulo"></span>
         </div>
         <table id="tabVideos"></table>
         </div>
       </div>
       <form class="barra cartao" id="formLoja">
-        <label class="muted" style="font-weight:600;flex:1">Nova loja
-          <input id="novaLoja" placeholder="Nome da loja" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px" required></label>
+        <label class="muted rotulo cresce">Nova loja
+          <input id="novaLoja" class="campo" placeholder="Nome da loja" required></label>
         <button class="btn" type="submit">Adicionar loja</button>
       </form>
     </section>
-    <div class="aviso-erro" id="erro"></div>
   </main>
 
   <div class="modal oculto" id="modalOp">
     <form class="form cartao" id="formOp">
       <h3 class="cartao-cab" id="tituloOp">Novo operador</h3>
       <div class="foto-prev"><span id="fotoPrev"></span>
-        <label class="btn secundario" style="padding:10px 14px;cursor:pointer">Escolher foto
-          <input type="file" id="arquivoFoto" accept="image/*" capture="user" style="display:none"></label></div>
+        <label class="btn secundario compacto arquivo">Escolher foto
+          <input type="file" id="arquivoFoto" accept="image/*" capture="user"></label></div>
       <label>Nome <input id="opNome" maxlength="40" required></label>
-      <label>Código (3 números) <input id="opCodigo" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" required></label>
+      <label>Código (<span id="digitosCodigo">3</span> números) <input id="opCodigo" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" required></label>
       <label>Loja <select id="opLojaForm"></select></label>
       <div class="aviso-erro" id="erroOp"></div>
       <div class="linha">
@@ -189,327 +104,16 @@
   </div>
 
 <script src="/socket.io/socket.io.js"></script>
-<script src="/js/comum.js"></script>
-<script>
-  const el = (id) => document.getElementById(id);
-  const esc = Senhas.esc, m = Senhas.minutos;
-  let token = Senhas.ler('tokenDono');
-  let lojas = [], aba = 'vivo', socket = null;
-
-  const api = (caminho, op = {}) => Senhas.api(caminho, { ...op, token }).catch((e) => {
-    if (e.status === 401) sair();
-    throw e;
-  });
-  const mostrarErro = (e) => { el('erro').textContent = e.message; setTimeout(() => (el('erro').textContent = ''), 6000); };
-
-  // ----- Abas -----
-  function trocarAba(nova) {
-    aba = nova;
-    document.querySelectorAll('#abas button').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === nova));
-    ['vivo', 'relatorios', 'operadores', 'lojas'].forEach((a) => el('aba-' + a).classList.toggle('oculto', a !== nova));
-    ({ vivo: carregarVivo, relatorios: carregarRelatorio, operadores: carregarOps, lojas: abrirLojas })[nova]();
-  }
-  el('abas').addEventListener('click', (ev) => ev.target.dataset.aba && trocarAba(ev.target.dataset.aba));
-
-  async function carregarLojas() {
-    lojas = await api('/api/dono/lojas');
-    const opcoes = lojas.map((l) => `<option value="${l.id}">${esc(l.nome)}</option>`).join('');
-    const atual = (id) => el(id).value;
-    const r = atual('relLoja'), o = atual('opLoja');
-    el('relLoja').innerHTML = '<option value="">Todas as lojas</option>' + opcoes;
-    el('opLoja').innerHTML = '<option value="">Todas as lojas</option>' + opcoes;
-    el('opLojaForm').innerHTML = opcoes;
-    el('relLoja').value = r || ''; el('opLoja').value = o || '';
-  }
-
-  // ----- Ao vivo -----
-  let ultimoVivo = [];
-  function renderVivo() {
-    el('aba-vivo').innerHTML = ultimoVivo.map((l) => `
-      <div class="loja-vivo cartao">
-        <h2 class="cartao-cab">${esc(l.nome)}<span class="ponto">ao vivo</span></h2>
-        <div class="corpo">
-        <div class="numeros">
-          <div class="destaque"><small>Aguardando</small><b>${l.espera_n + l.espera_p}</b> <span class="muted">${l.espera_n}N · ${l.espera_p}P</span></div>
-          <div class="${l.espera_atual_max > 900 ? 'alerta' : ''}"><small>Espera mais longa agora</small><b>${l.espera_atual_max ? m(l.espera_atual_max) : '–'}</b></div>
-          <div><small>Atendidos hoje</small><b>${l.atendidas}</b> <span class="muted">de ${l.emitidas}</span></div>
-          <div><small>Espera média hoje</small><b>${m(l.espera_media)}</b></div>
-        </div>
-        <div class="chips">${l.atendendo.length ? l.atendendo.map((s) => `
-          <div class="chip">${Senhas.avatar(s)}<div><b>${esc(s.codigo)}</b><div class="muted" style="font-size:.85rem">${esc(s.operador)}</div></div>
-            <span class="tempo">há ${Senhas.desde(s.chamada_em)}</span></div>`).join('') : '<div class="muted">Ninguém em atendimento agora</div>'}</div>
-        </div>
-      </div>`).join('');
-  }
-  async function carregarVivo() {
-    try { ultimoVivo = await api('/api/dono/aovivo'); renderVivo(); } catch (e) { mostrarErro(e); }
-  }
-  let timerVivo;
-  function agendarVivo() { clearTimeout(timerVivo); timerVivo = setTimeout(() => aba === 'vivo' && carregarVivo(), 400); }
-  setInterval(() => aba === 'vivo' && carregarVivo(), 30000);
-
-  // ----- Relatórios -----
-  const iso = (d) => d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-  const br = (s) => s.split('-').reverse().join('/');
-  function periodo(dias) {
-    const hoje = new Date();
-    el('ate').value = iso(hoje);
-    el('de').value = iso(new Date(hoje.getTime() - dias * 864e5));
-  }
-  const filtroQ = () => `?de=${el('de').value}&ate=${el('ate').value}&loja=${el('relLoja').value}`;
-  const vazio = '<tr><td class="muted">Nenhuma senha no período</td></tr>';
-
-  async function carregarRelatorio() {
-    try {
-      const r = await api('/api/dono/relatorios' + filtroQ());
-      const s = r.resumo;
-      const kpi = (rot, val, sub) => `<div class="kpi cartao"><small>${rot}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
-      el('kpis').innerHTML =
-        kpi('Clientes atendidos', s.atendidas, `${s.emitidas} senhas emitidas`) +
-        kpi('Espera média', m(s.espera_media), `Normal ${m(s.espera_media_n)} · Pref. ${m(s.espera_media_p)}`) +
-        kpi('Maior espera', m(s.espera_max)) +
-        kpi('Atendimento médio', m(s.atendimento_medio), 'no balcão') +
-        kpi('Ausentes e desistências', s.ausentes + s.desistencias, `${s.ausentes} ausentes · ${s.desistencias} desistências`);
-
-      el('blocoLojas').classList.toggle('oculto', !!el('relLoja').value);
-      el('tabLoja').innerHTML = r.porLoja.length
-        ? '<tr><th>Loja</th><th>Emitidas</th><th>Atendidas</th><th>Espera média</th><th>Maior espera</th><th>Atendimento médio</th></tr>' +
-          r.porLoja.map((l) => `<tr><td>${esc(l.nome)}</td><td>${l.emitidas}</td><td>${l.atendidas}</td><td>${m(l.espera_media)}</td><td>${m(l.espera_max)}</td><td>${m(l.atendimento_medio)}</td></tr>`).join('')
-        : vazio;
-
-      el('tabOp').innerHTML = r.porOperador.length
-        ? '<tr><th>Operador</th><th>Loja</th><th>Chamadas</th><th>Atendidos</th><th>Ausentes</th><th>Atendimento médio</th></tr>' +
-          r.porOperador.map((o) => `<tr><td><div class="pessoa">${Senhas.avatar(o)}${esc(o.operador || 'Sem operador')}</div></td>
-            <td>${esc(o.loja)}</td><td>${o.emitidas}</td><td>${o.atendidas}</td><td>${o.ausentes}</td><td>${m(o.atendimento_medio)}</td></tr>`).join('')
-        : vazio;
-
-      el('tabDia').innerHTML = r.porDia.length
-        ? '<tr><th>Dia</th><th>Emitidas</th><th>Atendidas</th><th>Espera média</th><th>Atendimento médio</th></tr>' +
-          r.porDia.map((d) => `<tr><td>${br(d.dia)}</td><td>${d.emitidas}</td><td>${d.atendidas}</td><td>${m(d.espera_media)}</td><td>${m(d.atendimento_medio)}</td></tr>`).join('')
-        : vazio;
-
-      el('tabHora').innerHTML = r.porHora.length
-        ? '<tr><th>Horário</th><th>Senhas emitidas</th><th>Espera média</th></tr>' +
-          r.porHora.map((h) => `<tr><td>${String(h.hora).padStart(2, '0')}h às ${String(h.hora + 1).padStart(2, '0')}h</td><td>${h.emitidas}</td><td>${m(h.espera_media)}</td></tr>`).join('')
-        : vazio;
-    } catch (e) { mostrarErro(e); }
-  }
-  el('aplicar').addEventListener('click', carregarRelatorio);
-  el('relLoja').addEventListener('change', carregarRelatorio);
-  document.querySelectorAll('[data-dias]').forEach((b) => b.addEventListener('click', () => { periodo(Number(b.dataset.dias)); carregarRelatorio(); }));
-  el('planilha').addEventListener('click', () => {
-    location.href = '/api/dono/planilha' + filtroQ() + '&token=' + encodeURIComponent(token);
-  });
-
-  // ----- Operadores -----
-  let operadores = [], editando = null, fotoNova = null;
-  async function carregarOps() {
-    try {
-      operadores = await api('/api/dono/operadores' + (el('opLoja').value ? '?loja=' + el('opLoja').value : ''));
-      el('ops').innerHTML = operadores.length ? operadores.map((o) => `
-        <div class="op cartao">
-          ${Senhas.avatar({ operador_id: o.id, operador: o.nome, tem_foto: o.tem_foto, foto_versao: o.foto_versao })}
-          <b>${esc(o.nome)}</b>
-          <span class="muted">${esc(o.loja)} · código ${esc(o.codigo)}</span>
-          ${o.codigo.length !== 3 ? '<span style="color:var(--vermelho);font-weight:700;font-size:.85rem">Código antigo: edite e troque por 3 números</span>' : ''}
-          <div class="acoes">
-            <button class="btn secundario" data-editar="${o.id}">Editar</button>
-            <button class="btn vermelho" data-remover="${o.id}">Remover</button>
-          </div>
-        </div>`).join('') : '<div class="bloco cartao muted">Nenhum operador cadastrado ainda. Clique em "+ Novo operador".</div>';
-    } catch (e) { mostrarErro(e); }
-  }
-  el('opLoja').addEventListener('change', carregarOps);
-
-  function prevFoto(src, nome) {
-    el('fotoPrev').innerHTML = src
-      ? `<img class="avatar" src="${src}" alt="">`
-      : `<span class="avatar sem-foto">${esc(Senhas.iniciais(nome || '?'))}</span>`;
-  }
-  function abrirOp(o) {
-    editando = o || null; fotoNova = null;
-    el('tituloOp').textContent = o ? 'Editar operador' : 'Novo operador';
-    el('opNome').value = o ? o.nome : '';
-    el('opCodigo').value = o ? o.codigo : '';
-    el('opLojaForm').value = o ? o.loja_id : (el('opLoja').value || (lojas[0] && lojas[0].id));
-    el('erroOp').textContent = '';
-    prevFoto(o && o.tem_foto ? `/api/operadores/${o.id}/foto?v=${o.foto_versao}` : null, o && o.nome);
-    el('modalOp').classList.remove('oculto');
-    el('opNome').focus();
-  }
-  el('novoOp').addEventListener('click', () => abrirOp());
-  el('cancelarOp').addEventListener('click', () => el('modalOp').classList.add('oculto'));
-  el('opNome').addEventListener('input', () => !fotoNova && !(editando && editando.tem_foto) && prevFoto(null, el('opNome').value));
-  el('ops').addEventListener('click', async (ev) => {
-    const ed = ev.target.dataset.editar, rem = ev.target.dataset.remover;
-    if (ed) abrirOp(operadores.find((o) => o.id === Number(ed)));
-    if (rem) {
-      const o = operadores.find((x) => x.id === Number(rem));
-      if (!confirm(`Remover ${o.nome}? O histórico de atendimentos dele continua nos relatórios.`)) return;
-      try { await api('/api/dono/operadores/' + rem, { metodo: 'DELETE' }); carregarOps(); } catch (e) { mostrarErro(e); }
-    }
-  });
-
-  // Recorta a foto num quadrado de 480 px e comprime em JPEG antes de enviar.
-  el('arquivoFoto').addEventListener('change', () => {
-    const arq = el('arquivoFoto').files[0];
-    if (!arq) return;
-    const img = new Image();
-    img.onload = () => {
-      const lado = Math.min(img.width, img.height), t = 480;
-      const c = document.createElement('canvas'); c.width = c.height = t;
-      c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, t, t);
-      fotoNova = c.toDataURL('image/jpeg', 0.85);
-      prevFoto(fotoNova);
-      URL.revokeObjectURL(img.src);
-    };
-    img.onerror = () => (el('erroOp').textContent = 'Não foi possível abrir essa imagem.');
-    img.src = URL.createObjectURL(arq);
-    el('arquivoFoto').value = '';
-  });
-
-  el('formOp').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const corpo = { nome: el('opNome').value, codigo: el('opCodigo').value, loja_id: Number(el('opLojaForm').value) };
-    if (fotoNova) corpo.foto = fotoNova;
-    try {
-      if (editando) await api('/api/dono/operadores/' + editando.id, { metodo: 'PUT', corpo });
-      else await api('/api/dono/operadores', { metodo: 'POST', corpo });
-      el('modalOp').classList.add('oculto');
-      carregarOps();
-    } catch (e) { el('erroOp').textContent = e.message; }
-  });
-
-  // ----- Vídeos -----
-  let videos = [];
-  const mb = (b) => (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
-  async function carregarVideos() {
-    videos = await api('/api/dono/videos');
-    el('tabVideos').innerHTML = videos.length
-      ? '<tr><th>Vídeo</th><th>Tamanho</th><th>Em uso</th><th></th></tr>' + videos.map((v) => `<tr><td>${esc(v.nome)}</td><td>${mb(v.tamanho)}</td>
-          <td>${esc(lojas.filter((l) => l.video_id === v.id).map((l) => l.nome).join(', ') || '–')}</td>
-          <td><button class="btn vermelho" style="padding:6px 10px;font-size:.85rem" data-apagar-video="${v.id}">Apagar</button></td></tr>`).join('')
-      : '<tr><td class="muted">Nenhum vídeo enviado ainda.</td></tr>';
-  }
-  el('arquivoVideo').addEventListener('change', () => {
-    const arq = el('arquivoVideo').files[0];
-    el('arquivoVideo').value = '';
-    if (!arq) return;
-    if (arq.size > 100 * 1048576) return mostrarErro(new Error('O vídeo tem mais de 100 MB. Exporte em resolução menor (720p ou 1080p) e tente de novo.'));
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/dono/videos?nome=' + encodeURIComponent(arq.name.replace(/\.[^.]+$/, '')));
-    xhr.setRequestHeader('Authorization', 'Bearer ' + token);
-    xhr.setRequestHeader('Content-Type', arq.type || 'video/mp4');
-    xhr.upload.onprogress = (e) => e.lengthComputable && (el('progressoVideo').textContent = 'Enviando... ' + Math.round(e.loaded / e.total * 100) + '%');
-    xhr.onload = async () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        el('progressoVideo').textContent = 'Vídeo enviado. Agora escolha a loja acima e clique em Salvar.';
-        await carregarVideos(); renderLojas();
-      } else {
-        el('progressoVideo').textContent = '';
-        let msg = 'Não foi possível enviar o vídeo.';
-        try { msg = JSON.parse(xhr.responseText).erro || msg; } catch {}
-        mostrarErro(new Error(msg));
-      }
-    };
-    xhr.onerror = () => { el('progressoVideo').textContent = ''; mostrarErro(new Error('Falha de conexão ao enviar o vídeo.')); };
-    xhr.send(arq);
-  });
-  el('tabVideos').addEventListener('click', async (ev) => {
-    const vid = ev.target.dataset.apagarVideo;
-    if (!vid || !confirm('Apagar este vídeo? As TVs que usam ele deixam de mostrar vídeo.')) return;
-    try { await api('/api/dono/videos/' + vid, { metodo: 'DELETE' }); await carregarLojas(); await carregarVideos(); renderLojas(); } catch (e) { mostrarErro(e); }
-  });
-
-  // ----- Lojas -----
-  async function abrirLojas() {
-    try { await carregarVideos(); } catch (e) { mostrarErro(e); }
-    renderLojas();
-  }
-  function renderLojas() {
-    const base = location.origin;
-    el('lojas').innerHTML = lojas.map((l) => {
-      const q = '?chave=' + encodeURIComponent(l.chave);
-      const link = (rot, url) => `<div><b style="min-width:62px">${rot}</b><code>${esc(url)}</code><button type="button" data-copiar="${esc(url)}">Copiar</button></div>`;
-      return `<form class="loja-cfg cartao" data-loja="${l.id}">
-        <h2 class="cartao-cab">${esc(l.nome)}</h2>
-        <div class="corpo">
-        <div class="campos">
-          <label class="muted" style="font-weight:600">Nome<input name="nome" value="${esc(l.nome)}" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px"></label>
-          <label class="muted" style="font-weight:600">Chave da loja<input name="chave" value="${esc(l.chave)}" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px"></label>
-          <button class="btn" type="submit">Salvar</button>
-        </div>
-        <div class="campos" style="grid-template-columns:2fr 1fr auto">
-          <label class="muted" style="font-weight:600">Vídeo na TV<select name="video_id" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px">
-            <option value="">Nenhum</option>${videos.map((v) => `<option value="${v.id}" ${v.id === l.video_id ? 'selected' : ''}>${esc(v.nome)}</option>`).join('')}</select></label>
-          <label class="muted" style="font-weight:600">Mostrar após (min sem chamadas)<input name="video_apos" type="number" min="0.5" max="60" step="0.5" value="${(l.video_apos_seg || 120) / 60}" style="width:100%;margin-top:4px;padding:9px 10px;border:2px solid #c9d3dc;border-radius:8px"></label>
-          <label class="muted" style="font-weight:600;display:flex;gap:6px;align-items:center;padding-bottom:10px"><input name="video_som" type="checkbox" ${l.video_som ? 'checked' : ''}> Com som</label>
-        </div>
-        <div class="ok"></div>
-        <div class="links">
-          ${link('TV', base + '/painel' + q)}
-          ${link('Balcão', base + '/balcao' + q)}
-          ${link('Endereço', base)}
-          ${link('Chave', l.chave)}
-        </div>
-        <span class="muted" style="font-size:.85rem">No app do totem e da TV, use o Endereço e a Chave. Se trocar a chave, atualize a TV, o balcão e o totem desta loja.</span>
-        </div>
-      </form>`;
-    }).join('');
-  }
-  el('lojas').addEventListener('click', async (ev) => {
-    const url = ev.target.dataset.copiar;
-    if (!url) return;
-    try { await navigator.clipboard.writeText(url); ev.target.textContent = 'Copiado!'; } catch { prompt('Copie o endereço:', url); }
-  });
-  el('lojas').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const f = ev.target, ok = f.querySelector('.ok');
-    try {
-      await api('/api/dono/lojas/' + f.dataset.loja, { metodo: 'PUT', corpo: {
-        nome: f.nome.value,
-        chave: f.chave.value !== f.chave.defaultValue ? f.chave.value : undefined,
-        video_id: f.video_id.value ? Number(f.video_id.value) : null,
-        video_apos_seg: Math.round(Number(f.video_apos.value || 2) * 60),
-        video_som: f.video_som.checked,
-      } });
-      await carregarLojas(); await carregarVideos(); renderLojas();
-      document.querySelector(`[data-loja="${f.dataset.loja}"] .ok`).textContent = 'Salvo. A TV desta loja já recebeu a mudança.';
-    } catch (e) { ok.textContent = ''; mostrarErro(e); }
-  });
-  el('formLoja').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    try {
-      await api('/api/dono/lojas', { metodo: 'POST', corpo: { nome: el('novaLoja').value } });
-      el('novaLoja').value = '';
-      await carregarLojas(); renderLojas();
-    } catch (e) { mostrarErro(e); }
-  });
-
-  // ----- Entrada -----
-  function sair() {
-    token = null; Senhas.apagar('tokenDono');
-    if (socket) socket.disconnect();
-    el('formLogin').classList.remove('oculto'); el('tela').classList.add('oculto');
-  }
-  async function entrar() {
-    el('formLogin').classList.add('oculto'); el('tela').classList.remove('oculto');
-    periodo(0);
-    try { await carregarLojas(); } catch (e) { return; }
-    socket = Senhas.conectar({ token }, { aoConectar: () => aba === 'vivo' && carregarVivo() });
-    socket.on('mudou', agendarVivo);
-    trocarAba(location.hash === '#relatorios' ? 'relatorios' : 'vivo');
-  }
-  el('formLogin').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    try {
-      const r = await Senhas.api('/api/login', { metodo: 'POST', corpo: { senha: el('senha').value } });
-      token = r.token; Senhas.guardar('tokenDono', token); entrar();
-    } catch (e) { el('erroLogin').textContent = e.message; }
-  });
-  el('sair').addEventListener('click', sair);
-
-  if (token) entrar(); else sair();
-</script>
+<script src="/js/comum/config.js"></script>
+<script src="/js/comum/api.js"></script>
+<script src="/js/comum/formato.js"></script>
+<script src="/js/comum/aviso.js"></script>
+<script src="/js/comum/conexao.js"></script>
+<script src="/js/gestor/base.js"></script>
+<script src="/js/gestor/vivo.js"></script>
+<script src="/js/gestor/relatorios.js"></script>
+<script src="/js/gestor/operadores.js"></script>
+<script src="/js/gestor/lojas.js"></script>
+<script src="/js/gestor/inicio.js"></script>
 </body>
 </html>

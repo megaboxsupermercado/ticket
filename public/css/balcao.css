@@ -1,0 +1,55 @@
+.tela { max-width: 760px; margin: 0 auto; padding: 18px 16px 28px; display: grid; gap: 16px; }
+.espera { padding: 14px 18px 16px; text-align: center; }
+.espera .rot { font-weight: 700; font-size: 1rem; }
+.espera .nums { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 6px; }
+.espera .nums div { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 700; font-size: 1.15rem; }
+.espera b { font-size: 2.8rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.espera .sep { width: 2px; height: 40px; background: rgba(255,255,255,.25); }
+.proxima { font-size: 1.9rem; padding: 24px; border-radius: 20px; box-shadow: 0 6px 0 var(--azul-escuro); }
+.proxima:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--azul-escuro); }
+.aviso { padding: 12px 16px; font-weight: 700; text-align: center; }
+.aviso.bom { background: #e6f4ea; color: var(--verde); }
+.aviso.ruim { background: #fdecea; color: var(--vermelho); }
+.atendimento .cartao-cab span { background: var(--fundo); color: var(--azul); border-radius: 999px; min-width: 32px; padding: 2px 10px; text-align: center; font-size: .95rem; }
+.lista { padding: 0 18px; }
+.atend { padding: 16px 0; display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: center; border-bottom: 2px solid #e5ebf0; }
+.atend:last-child { border-bottom: 0; }
+.atend .avatar { width: 64px; height: 64px; font-size: 22px; border: 0; }
+.atend .cod { font-size: 2.2rem; font-weight: 900; line-height: 1; }
+.atend .info { color: var(--cinza); font-weight: 600; font-size: .95rem; }
+.atend .acoes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.atend .acoes .btn { padding: 12px 6px; font-size: .95rem; }
+.vazio { padding: 22px 0; text-align: center; color: var(--cinza); font-weight: 600; }
+
+/* Teclado do código */
+.modal { position: fixed; inset: 0; background: rgba(0, 35, 65, .7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+.teclado { width: min(380px, 100%); text-align: center; overflow: hidden; }
+.teclado .cartao-cab { justify-content: center; font-size: 1.2rem; }
+.teclado .corpo { padding: 18px 22px 22px; display: grid; gap: 14px; }
+.pontos { display: flex; justify-content: center; gap: 14px; margin: 4px 0; }
+.pontos i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--azul); }
+.pontos i.cheio { background: var(--azul); }
+.teclas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.teclas button { font-size: 1.8rem; font-weight: 800; padding: 16px 0; border-radius: 14px; background: #eef3f7; color: var(--azul); }
+.teclas button:active { background: #d7e3ec; }
+.teclas .fraca { font-size: 1rem; background: none; }
+/* Calculadora */
+.abrir-calc { font-size: 1.15rem; padding: 14px; }
+.calc { width: min(400px, 100%); overflow: hidden; }
+.calc .cartao-cab { justify-content: space-between; font-size: 1.2rem; }
+.calc .fechar { background: none; color: var(--branco); font-size: 1.8rem; line-height: 1; padding: 0 4px; }
+.calc .visor { padding: 14px 20px 10px; text-align: right; background: #f4f7fa; border-bottom: 2px solid #e5ebf0; min-height: 104px;
+               display: grid; align-content: end; gap: 4px; }
+.calc .conta { font-size: 2.3rem; font-weight: 800; color: var(--azul); line-height: 1.1; word-break: break-all; font-variant-numeric: tabular-nums; }
+.calc .conta.media { font-size: 1.7rem; }
+.calc .conta.pequena { font-size: 1.3rem; }
+.calc .previa { font-size: 1.1rem; font-weight: 700; color: var(--cinza); min-height: 1.4em; font-variant-numeric: tabular-nums; }
+.calc .teclas { grid-template-columns: repeat(4, 1fr); padding: 14px; gap: 8px; }
+.calc .teclas button { font-size: 1.6rem; padding: 14px 0; }
+.calc .teclas .op { background: var(--azul); color: var(--branco); }
+.calc .teclas .op:active { background: var(--azul-escuro); }
+.calc .teclas .fn { background: #dfe7ee; font-size: 1.3rem; }
+.calc .teclas .igual { background: var(--fundo); color: var(--azul); }
+.calc .teclas .dois { grid-column: span 2; }
+@keyframes treme { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.treme { animation: treme .25s 2; }
