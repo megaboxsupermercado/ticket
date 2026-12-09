@@ -1,22 +1,9 @@
-const crypto = require('crypto');
-const { Pool, types } = require('pg');
+const config = require('../config');
+const { pool } = require('./conexao');
+const { novaChave } = require('../dados/lojas');
 
-// Datas (DATE) voltam como texto AAAA-MM-DD, sem conversão de fuso.
-types.setTypeParser(1082, (v) => v);
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/senhas',
-  ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
-});
-
-// Fuso da loja: o "dia" da senha e os relatórios usam o horário de Brasília.
-const TZ = process.env.TZ_LOJA || 'America/Sao_Paulo';
-
-function novaChave() {
-  const letras = 'abcdefghjkmnpqrstuvwxyz23456789';
-  return Array.from(crypto.randomBytes(10), (b) => letras[b % letras.length]).join('');
-}
-
+// Cria e atualiza as tabelas. Roda a cada início do servidor: tudo usa IF NOT EXISTS,
+// então rodar de novo não estraga nada e bancos de versões antigas são atualizados.
 async function migrar() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS lojas (
@@ -86,13 +73,13 @@ async function migrar() {
   let primeira = rows[0] && rows[0].id;
   if (!primeira) {
     const r = await pool.query('INSERT INTO lojas (nome, chave) VALUES ($1, $2) RETURNING id', [
-      process.env.LOJA_NOME || 'Loja 1',
-      process.env.CHAVE_LOJA || 'teste',
+      config.lojaNome,
+      config.lojaChave,
     ]);
     primeira = r.rows[0].id;
     // Segunda loja criada junto na primeira vez, se configurada.
-    if (process.env.LOJA2_NOME) {
-      await pool.query('INSERT INTO lojas (nome, chave) VALUES ($1, $2)', [process.env.LOJA2_NOME, novaChave()]);
+    if (config.loja2Nome) {
+      await pool.query('INSERT INTO lojas (nome, chave) VALUES ($1, $2)', [config.loja2Nome, novaChave()]);
     }
   }
   await pool.query('UPDATE senhas SET loja_id = $1 WHERE loja_id IS NULL', [primeira]);
@@ -105,4 +92,4 @@ async function migrar() {
   `);
 }
 
-module.exports = { pool, migrar, TZ, novaChave };
+module.exports = { migrar };
