@@ -24,16 +24,54 @@ Cada loja tem sua própria chave. Os endereços prontos de cada loja aparecem no
 
 ## Rodar no computador (para testar)
 
-Precisa de Node.js 20+ e PostgreSQL.
+Precisa de Node.js 20.6+ e PostgreSQL.
 
 ```bash
 cp .env.example .env   # ajuste as senhas
 npm install
-export $(cat .env | xargs) && npm start
-# abra http://localhost:3000
+npm run dev            # lê o .env sozinho; abra http://localhost:3000
 ```
 
-Testes automáticos: `npm test` (usa o banco de `DATABASE_URL`).
+- `npm start`: inicia sem ler o `.env` (é o que o Render usa; lá as variáveis vêm da aba Environment).
+- `npm test`: testes automáticos (usam o banco de `DATABASE_URL` e **apagam as tabelas**, então use um banco de teste).
+
+## Estrutura do projeto
+
+```
+server/                 servidor (Node.js + Express + Socket.IO + PostgreSQL)
+  index.js              ponto de entrada: monta tudo e inicia
+  config.js             todas as variáveis de ambiente e constantes (fuso, limites, código de 3 números)
+  auth.js               login do gestor e bloqueio de códigos errados no balcão
+  tempo-real.js         Socket.IO: avisa TV, balcão e gestor quando algo muda
+  db/                   conexão com o banco e criação/atualização das tabelas
+  dados/                regras e consultas ao banco, uma por assunto
+    lojas.js  operadores.js  videos.js  fila.js  relatorios.js
+  rotas/                endereços da API
+    telas.js            totem, TV e balcão (usam a chave da loja)
+    gestor.js           painel do gestor (lojas, operadores, relatórios, planilha)
+    videos.js           envio e reprodução do vídeo institucional
+  util/                 erros (mensagens amigáveis) e planilha CSV
+public/                 telas (abertas pelo navegador ou pelo app Android)
+  totem.html  painel.html  balcao.html  dono.html  index.html
+  css/                  base.css (identidade visual comum) + um arquivo por tela
+  js/
+    comum/              usado por todas as telas: config (textos e constantes), api, formato, aviso, conexão
+    totem.js  painel.js  painel-som-voz.js  balcao.js  calculadora.js
+    gestor/             painel do gestor: base, vivo, relatorios, operadores, lojas, inicio
+  img/                  logo e fundo
+android/                app Android (totem, TV e tablet do balcão)
+  app/src/main/java/br/com/megabox/senhas/
+    MainActivity.kt     tela cheia com a página do sistema e gestos que abrem a configuração
+    TelaConfiguracao.kt janela de configuração (protegida pela senha do gestor)
+    Preferencias.kt     o que fica guardado no aparelho (modo, endereço, chave, posição da TV)
+    PontesJs.kt         impressão e voz chamadas pelas páginas (window.AndroidImpressora / AndroidVoz)
+    ImpressoraUsb.kt    impressão ESC/POS direto na Epson pelo USB
+    AoLigar.kt          abre o app quando o aparelho liga
+test/                   testes automáticos do servidor
+render.yaml             configuração do Render (servidor + banco)
+```
+
+Dica: para mudar um texto ou limite usado em várias telas, procure primeiro em `server/config.js` e `public/js/comum/config.js`.
 
 ## Colocar na internet (Render)
 
@@ -80,4 +118,22 @@ No navegador comum, o balcão continua em `/balcao` com a mesma calculadora.
 
 ## Variáveis de ambiente
 
-Veja `.env.example`.
+Lista completa (com exemplo) em `.env.example`. No Render, ficam na aba **Environment** do serviço.
+
+| Variável | Obrigatória | Para que serve |
+| --- | --- | --- |
+| `DATABASE_URL` | sim | Endereço do banco PostgreSQL (o Render preenche sozinho) |
+| `DATABASE_SSL` | não | `true` se o banco exigir SSL (padrão `false`) |
+| `SENHA_DONO` | sim | Senha do painel do gestor (e da configuração do app no totem e no balcão) |
+| `SEGREDO_SESSAO` | sim | Texto aleatório longo que assina os logins (o Render gera sozinho) |
+| `CHAVE_LOJA` | sim | Chave da primeira loja, usada só na criação do banco (o Render gera sozinho) |
+| `LOJA_NOME` | não | Nome da primeira loja na criação do banco (padrão `Loja 1`) |
+| `LOJA2_NOME` | não | Se preenchida, cria a segunda loja junto |
+| `NORMAIS_POR_PREFERENCIAL` | não | Normais chamadas antes de uma preferencial (padrão `2`) |
+| `PORT` | não | Porta do servidor (padrão `3000`; o Render define sozinho) |
+| `TZ_LOJA` | não | Fuso da loja (padrão `America/Sao_Paulo`) |
+| `MAX_VIDEO_MB` | não | Tamanho máximo do vídeo institucional (padrão `100`) |
+
+Se mudar `TZ_LOJA` ou `MAX_VIDEO_MB`, mude também o mesmo valor em `public/js/comum/config.js` (usado pelas telas).
+
+Se `SENHA_DONO`, `CHAVE_LOJA` ou `SEGREDO_SESSAO` faltarem, o sistema funciona com valores fracos e avisa no log ao iniciar.

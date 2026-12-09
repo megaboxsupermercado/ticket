@@ -1,0 +1,144 @@
+// Fila de senhas: emitir, chamar a próxima, repetir, finalizar e o estado mostrado nas telas.
+const config = require('../config');
+const { pool, transacao, HOJE } = require('../db/conexao');
+const { erro } = require('../util/erros');
+
+// N + número com 3 dígitos: N001, P012...
+function codigo(tipo, numero) {
+  return tipo + String(numero).padStart(3, '0');
+}
+
+async function emitir(lojaId, tipo) {
+  if (!['N', 'P'].includes(tipo)) throw erro(400, 'tipo inválido');
+  return transacao(async (c) => {
+    // Trava por loja+dia+tipo para que dois toques simultâneos não gerem o mesmo número.
+    await c.query(`SELECT pg_advisory_xact_lock(hashtext($1::text || ${HOJE}::text || $2))`, [lojaId, tipo]);
+    const { rows } = await c.query(
+      `SELECT COALESCE(MAX(numero), 0) + 1 AS n FROM senhas WHERE loja_id = $1 AND dia = ${HOJE} AND tipo = $2`,
+      [lojaId, tipo]
+    );
+    const n = rows[0].n;
+    const ins = await c.query(
+      `INSERT INTO senhas (loja_id, dia, tipo, numero, codigo) VALUES ($1, ${HOJE}, $2, $3, $4) RETURNING *`,
+      [lojaId, tipo, n, codigo(tipo, n)]
+    );
+    return ins.rows[0];
+  });
+}
+
+async function contagem(lojaId, c = pool) {
+  const { rows } = await c.query(
+    `SELECT tipo, COUNT(*)::int AS n FROM senhas
+      WHERE loja_id = $1 AND dia = ${HOJE} AND status = 'aguardando' GROUP BY tipo`,
+    [lojaId]
+  );
+  const espera = { N: 0, P: 0 };
+  rows.forEach((r) => (espera[r.tipo] = r.n));
+  return espera;
+}
+
+async function chamarProxima(lojaId, operador) {
+  return transacao(async (c) => {
+    // Chamar a próxima encerra o atendimento atual do operador, caso ele não tenha finalizado.
+    await c.query(
+      `UPDATE senhas SET status = 'finalizada', finalizada_em = now()
+        WHERE loja_id = $1 AND status = 'chamada' AND operador_id = $2`,
+      [lojaId, operador.id]
+    );
+
+    await c.query(`INSERT INTO estado_fila (loja_id, dia) VALUES ($1, ${HOJE}) ON CONFLICT DO NOTHING`, [lojaId]);
+    const est = await c.query(
+      `SELECT normais_seguidas FROM estado_fila WHERE loja_id = $1 AND dia = ${HOJE} FOR UPDATE`,
+      [lojaId]
+    );
+    const seguidas = est.rows[0].normais_seguidas;
+    const espera = await contagem(lojaId, c);
+
+    let tipo = null;
+    if (espera.P > 0 && (seguidas >= config.normaisPorPreferencial || espera.N === 0)) tipo = 'P';
+    else if (espera.N > 0) tipo = 'N';
+    else if (espera.P > 0) tipo = 'P';
+    if (!tipo) return null;
+
+    const prox = await c.query(
+      `SELECT id FROM senhas WHERE loja_id = $1 AND dia = ${HOJE} AND status = 'aguardando' AND tipo = $2
+        ORDER BY numero LIMIT 1 FOR UPDATE SKIP LOCKED`,
+      [lojaId, tipo]
+    );
+    if (!prox.rows.length) return null;
+
+    const upd = await c.query(
+      `UPDATE senhas SET status = 'chamada', chamada_em = now(), operador_id = $2, operador = $3, chamadas = 1
+        WHERE id = $1 RETURNING *`,
+      [prox.rows[0].id, operador.id, operador.nome]
+    );
+    await c.query(`UPDATE estado_fila SET normais_seguidas = $2 WHERE loja_id = $1 AND dia = ${HOJE}`, [
+      lojaId, tipo === 'N' ? seguidas + 1 : 0,
+    ]);
+    return upd.rows[0];
+  });
+}
+
+async function mudar(lojaId, id, sql) {
+  const { rows } = await pool.query(
+    `UPDATE senhas SET ${sql} WHERE id = $1 AND loja_id = $2 AND status = 'chamada' RETURNING *`,
+    [id, lojaId]
+  );
+  return rows[0] || null;
+}
+const repetir = (lojaId, id) => mudar(lojaId, id, 'chamadas = chamadas + 1');
+const finalizar = (lojaId, id) => mudar(lojaId, id, "status = 'finalizada', finalizada_em = now()");
+const ausente = (lojaId, id) => mudar(lojaId, id, "status = 'ausente'");
+
+// Senhas de dias anteriores que ficaram esperando viram desistência.
+async function fecharDiasAnteriores() {
+  await pool.query(`UPDATE senhas SET status = 'desistencia' WHERE dia < ${HOJE} AND status = 'aguardando'`);
+  await pool.query(`UPDATE senhas SET status = 'finalizada' WHERE dia < ${HOJE} AND status = 'chamada'`);
+}
+
+const CAMPOS_CHAMADA = `s.id, s.codigo, s.tipo, s.numero, s.status, s.chamada_em, s.emitida_em, s.chamadas,
+  s.operador_id, COALESCE(o.nome, s.operador) AS operador, (o.foto IS NOT NULL) AS tem_foto, o.foto_versao`;
+
+async function estadoPainel(lojaId) {
+  const { rows } = await pool.query(
+    `SELECT ${CAMPOS_CHAMADA} FROM senhas s LEFT JOIN operadores o ON o.id = s.operador_id
+      WHERE s.loja_id = $1 AND s.dia = ${HOJE} AND s.chamada_em IS NOT NULL
+      ORDER BY s.chamada_em DESC LIMIT 5`,
+    [lojaId]
+  );
+  return { loja_id: lojaId, atual: rows[0] || null, anteriores: rows.slice(1), espera: await contagem(lojaId) };
+}
+
+async function estadoBalcao(lojaId) {
+  const { rows } = await pool.query(
+    `SELECT ${CAMPOS_CHAMADA} FROM senhas s LEFT JOIN operadores o ON o.id = s.operador_id
+      WHERE s.loja_id = $1 AND s.status = 'chamada' ORDER BY s.chamada_em`,
+    [lojaId]
+  );
+  return { loja_id: lojaId, atendendo: rows, espera: await contagem(lojaId) };
+}
+
+// Resumo de hoje de todas as lojas, para o painel do dono.
+async function aoVivo() {
+  const { rows } = await pool.query(
+    `SELECT l.id, l.nome,
+       COUNT(s.id) FILTER (WHERE s.status = 'aguardando' AND s.tipo = 'N')::int AS espera_n,
+       COUNT(s.id) FILTER (WHERE s.status = 'aguardando' AND s.tipo = 'P')::int AS espera_p,
+       COUNT(s.id) FILTER (WHERE s.status = 'finalizada')::int AS atendidas,
+       COUNT(s.id)::int AS emitidas,
+       ROUND(AVG(EXTRACT(EPOCH FROM (s.chamada_em - s.emitida_em))))::int AS espera_media,
+       ROUND(EXTRACT(EPOCH FROM (now() - MIN(s.emitida_em) FILTER (WHERE s.status = 'aguardando'))))::int AS espera_atual_max
+     FROM lojas l LEFT JOIN senhas s ON s.loja_id = l.id AND s.dia = ${HOJE}
+     GROUP BY l.id ORDER BY l.id`
+  );
+  const atend = await pool.query(
+    `SELECT s.loja_id, ${CAMPOS_CHAMADA} FROM senhas s LEFT JOIN operadores o ON o.id = s.operador_id
+      WHERE s.status = 'chamada' ORDER BY s.chamada_em`
+  );
+  return rows.map((l) => ({ ...l, atendendo: atend.rows.filter((a) => a.loja_id === l.id) }));
+}
+
+module.exports = {
+  codigo, emitir, contagem, chamarProxima, repetir, finalizar, ausente, fecharDiasAnteriores,
+  estadoPainel, estadoBalcao, aoVivo,
+};

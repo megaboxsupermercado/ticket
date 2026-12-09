@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { pool, migrar } = require('../server/db');
-const fila = require('../server/fila');
+const fila = require('../server/dados');
 const auth = require('../server/auth');
 
 let L1, L2, ana, bia, caio;

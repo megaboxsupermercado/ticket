@@ -1,18 +1,19 @@
+// Login do gestor (token assinado, sem guardar sessão no banco) e bloqueio de códigos errados no balcão.
 const crypto = require('crypto');
-
-const SEGREDO = process.env.SEGREDO_SESSAO || crypto.randomBytes(32).toString('hex');
-const SENHA_DONO = process.env.SENHA_DONO || 'dono';
+const config = require('./config');
 
 const b64 = (s) => Buffer.from(s).toString('base64url');
-const assinar = (s) => crypto.createHmac('sha256', SEGREDO).update(s).digest('base64url');
+const assinar = (s) => crypto.createHmac('sha256', config.segredoSessao).update(s).digest('base64url');
 
+// Compara sem vazar pelo tempo de resposta quantos caracteres batem.
 function iguais(a, b) {
   const x = Buffer.from(String(a));
   const y = Buffer.from(String(b));
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-function criarToken(dados, horas = 24 * 7) {
+// Token = dados em base64 + assinatura. Só o servidor (que conhece o segredo) consegue gerar um válido.
+function criarToken(dados, horas = config.horasLogin) {
   const corpo = b64(JSON.stringify({ ...dados, exp: Date.now() + horas * 3600e3 }));
   return `${corpo}.${assinar(corpo)}`;
 }
@@ -30,7 +31,7 @@ function lerToken(token) {
 }
 
 function login(senha) {
-  return iguais(senha || '', SENHA_DONO) ? criarToken({ perfil: 'dono' }) : null;
+  return iguais(senha || '', config.senhaGestor) ? criarToken({ perfil: 'dono' }) : null;
 }
 
 function tokenDaRequisicao(req) {
@@ -45,7 +46,7 @@ const exigirDono = (req, res, next) => {
   next();
 };
 
-// Limita tentativas de código errado no balcão: 5 erros seguidos bloqueiam a loja por 1 minuto.
+// Limita tentativas de código errado no balcão: 5 erros seguidos bloqueiam a loja por 1 minuto (ver config).
 const erros = new Map();
 function bloqueado(lojaId) {
   const e = erros.get(lojaId);
@@ -54,7 +55,7 @@ function bloqueado(lojaId) {
 function registrarErro(lojaId) {
   const e = erros.get(lojaId) || { n: 0, ate: 0 };
   e.n += 1;
-  if (e.n >= 5) { e.ate = Date.now() + 60e3; e.n = 0; }
+  if (e.n >= config.errosAteBloquear) { e.ate = Date.now() + config.bloqueioSeg * 1000; e.n = 0; }
   erros.set(lojaId, e);
 }
 function limparErros(lojaId) { erros.delete(lojaId); }
