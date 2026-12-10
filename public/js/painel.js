@@ -123,8 +123,6 @@ async function anunciar() {
       const texto = `Senha ${c.tipo === 'P' ? 'preferencial' : 'normal'}, ${c.tipo}, ${c.numero}` +
         (c.operador ? `. Atendimento com ${c.operador.split(' ')[0]}` : '');
       await falar(texto);
-      await new Promise((r) => setTimeout(r, 400));
-      await falar(texto);
     } catch (e) { console.error(e); }
     await new Promise((r) => setTimeout(r, Math.max(0, 6000 - (Date.now() - inicio))));
     el('anuncio').classList.remove('ativo');
