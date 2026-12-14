@@ -8,6 +8,9 @@ on:
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -28,3 +31,16 @@ jobs:
         with:
           name: app-senhas-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      # Publica o APK numa versão fixa do GitHub ("app-tablets"), com link que não expira.
+      - name: Publicar APK para download
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSAO=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
+          NOME="senhas-acougue-app-$VERSAO.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$NOME"
+          gh release delete app-tablets --yes --cleanup-tag || true
+          gh release create app-tablets "$NOME" --target "$GITHUB_SHA" \
+            --title "App dos tablets e da TV $VERSAO" \
+            --notes "APK do app de senhas (Totem, Balcão e TV). Baixe o arquivo .apk abaixo e instale no tablet."
