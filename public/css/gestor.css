@@ -99,3 +99,4 @@ td .avatar { width: 34px; height: 34px; font-size: 13px; border-color: #e5ebf0; 
 .btn.compacto { padding: 10px 14px; }
 .btn.mini { padding: 6px 10px; font-size: .85rem; }
 .alerta-codigo { color: var(--vermelho); font-weight: 700; font-size: .85rem; }
+.apagar-hist { display: grid; gap: 8px; border-top: 1px solid #e3e8ee; padding-top: 12px; }

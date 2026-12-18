@@ -243,6 +243,31 @@ test('vídeo: guarda, lê trechos e liga na loja', async () => {
   assert.strictEqual((await fila.lojaPorChave(process.env.CHAVE_LOJA || 'teste')).video_id, null);
 });
 
+test('apagar senhas de teste mexe só na loja e no período escolhidos', async () => {
+  await zerarSenhas();
+  await fila.emitir(L1, 'N');
+  await fila.emitir(L2, 'N');
+  await fila.emitir(L2, 'P');
+  await fila.chamarProxima(L2, caio);
+  // uma senha antiga da loja 2, de ontem, e uma "do futuro" (depois do horário de corte)
+  await pool.query("UPDATE senhas SET emitida_em = now() - interval '1 day' WHERE loja_id = $1 AND tipo = 'P'", [L2]);
+  const antes = await fila.resumoHistorico();
+  assert.strictEqual(antes.find((h) => h.loja_id === L2).total, 2);
+
+  const ontem = new Date(Date.now() - 12 * 3600e3).toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 16).replace(' ', 'T');
+  assert.strictEqual(await fila.apagarSenhas(L2, ontem), 1);
+  const agora = new Date(Date.now() + 60e3).toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).slice(0, 16).replace(' ', 'T');
+  assert.strictEqual(await fila.apagarSenhas(L2, agora), 1);
+
+  const depois = await fila.resumoHistorico();
+  assert.strictEqual(depois.find((h) => h.loja_id === L2), undefined);
+  assert.strictEqual(depois.find((h) => h.loja_id === L1).total, 1);
+  // a numeração da loja 2 recomeça e a alternância também
+  assert.strictEqual((await fila.emitir(L2, 'N')).codigo, 'N001');
+  const est = await pool.query('SELECT * FROM estado_fila WHERE loja_id = $1', [L2]);
+  assert.strictEqual(est.rows.length, 0);
+});
+
 test('segunda loja criada na primeira vez quando LOJA2_NOME está definido', async () => {
   await pool.query('DROP TABLE IF EXISTS senhas, estado_fila, operadores, lojas, videos CASCADE');
   process.env.LOJA_NOME = 'Sumarézinho';

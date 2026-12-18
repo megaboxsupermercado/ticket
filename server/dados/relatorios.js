@@ -1,6 +1,6 @@
 // Relatórios do painel do gestor (por loja, operador, dia e horário) e a lista para a planilha.
 const config = require('../config');
-const { pool } = require('../db/conexao');
+const { pool, transacao } = require('../db/conexao');
 
 const ESPERA = `EXTRACT(EPOCH FROM (s.chamada_em - s.emitida_em))`;
 const ATEND = `EXTRACT(EPOCH FROM (s.finalizada_em - s.chamada_em))`;
@@ -66,4 +66,33 @@ async function listaSenhas(lojaId, de, ate) {
   return rows;
 }
 
-module.exports = { relatorio, listaSenhas };
+// Quantos atendimentos cada loja tem guardados, e de quando a quando (para a aba Lojas).
+async function resumoHistorico() {
+  const { rows } = await pool.query(
+    `SELECT loja_id, COUNT(*)::int AS total,
+            to_char(MIN(emitida_em) AT TIME ZONE '${config.fuso}', 'DD/MM/YYYY HH24:MI') AS primeira,
+            to_char(MAX(emitida_em) AT TIME ZONE '${config.fuso}', 'DD/MM/YYYY HH24:MI') AS ultima
+       FROM senhas GROUP BY loja_id`
+  );
+  return rows;
+}
+
+// Apaga as senhas de uma loja emitidas até uma data e hora (no fuso da loja), para tirar testes
+// dos relatórios. Outras lojas, operadores e configurações não são tocados.
+async function apagarSenhas(lojaId, ate) {
+  return transacao(async (c) => {
+    const r = await c.query(
+      `DELETE FROM senhas WHERE loja_id = $1 AND emitida_em < (($2::timestamp + interval '1 minute') AT TIME ZONE '${config.fuso}')`,
+      [lojaId, ate]
+    );
+    // Dias que ficaram sem nenhuma senha recomeçam a alternância normal/preferencial do zero.
+    await c.query(
+      `DELETE FROM estado_fila e WHERE e.loja_id = $1
+          AND NOT EXISTS (SELECT 1 FROM senhas s WHERE s.loja_id = e.loja_id AND s.dia = e.dia)`,
+      [lojaId]
+    );
+    return r.rowCount;
+  });
+}
+
+module.exports = { relatorio, listaSenhas, resumoHistorico, apagarSenhas };
