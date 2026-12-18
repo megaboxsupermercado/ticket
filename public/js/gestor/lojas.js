@@ -42,9 +42,30 @@ el('tabVideos').addEventListener('click', async (ev) => {
 });
 
 // ----- Lojas -----
+let historico = [];
+async function carregarHistorico() { historico = await api('/api/dono/historico'); }
 async function abrirLojas() {
-  try { await carregarVideos(); } catch (e) { mostrarErro(e); }
+  try { await Promise.all([carregarVideos(), carregarHistorico()]); } catch (e) { mostrarErro(e); }
   renderLojas();
+}
+// Agora no formato do campo de data e hora (AAAA-MM-DDTHH:MM), no horário da loja.
+function agoraCampo() {
+  return new Date().toLocaleString('sv-SE', { timeZone: Senhas.config.fuso }).slice(0, 16).replace(' ', 'T');
+}
+function blocoHistorico(l) {
+  const h = historico.find((x) => x.loja_id === l.id);
+  const texto = h
+    ? `${h.total} senha${h.total === 1 ? '' : 's'} guardada${h.total === 1 ? '' : 's'}, de ${esc(h.primeira)} a ${esc(h.ultima)}.`
+    : 'Nenhuma senha guardada.';
+  return `<div class="apagar-hist">
+      <b>Apagar atendimentos de teste</b>
+      <span class="muted nota">${texto} Apaga só as senhas desta loja emitidas até a data e hora escolhidas. Os relatórios deixam de contar essas senhas e isso não pode ser desfeito.</span>
+      <div class="campos">
+        <label class="muted rotulo">Apagar senhas emitidas até<input name="apagar_ate" type="datetime-local" value="${agoraCampo()}" class="campo"></label>
+        <span></span>
+        <button class="btn vermelho" type="button" data-apagar-senhas="${l.id}" ${h ? '' : 'disabled'}>Apagar</button>
+      </div>
+    </div>`;
 }
 function renderLojas() {
   const base = location.origin;
@@ -73,11 +94,14 @@ function renderLojas() {
         ${link('Chave', l.chave)}
       </div>
       <span class="muted nota">No app do totem e da TV, use o Endereço e a Chave. Se trocar a chave, atualize a TV, o balcão e o totem desta loja.</span>
+      ${blocoHistorico(l)}
       </div>
     </form>`;
   }).join('');
 }
 el('lojas').addEventListener('click', async (ev) => {
+  const lojaApagar = ev.target.dataset.apagarSenhas;
+  if (lojaApagar) return apagarSenhas(ev.target.closest('form'), lojaApagar);
   const url = ev.target.dataset.copiar;
   if (!url) return;
   try { await navigator.clipboard.writeText(url); ev.target.textContent = 'Copiado!'; } catch { prompt('Copie o endereço:', url); }
@@ -105,3 +129,17 @@ el('formLoja').addEventListener('submit', async (ev) => {
     await carregarLojas(); renderLojas();
   } catch (e) { mostrarErro(e); }
 });
+
+async function apagarSenhas(f, lojaId) {
+  const ate = f.apagar_ate.value;
+  if (!ate) return mostrarErro(new Error('Escolha a data e a hora.'));
+  const loja = lojas.find((l) => String(l.id) === lojaId);
+  const quando = ate.slice(8, 10) + '/' + ate.slice(5, 7) + '/' + ate.slice(0, 4) + ' às ' + ate.slice(11);
+  if (!confirm(`Apagar todas as senhas da loja ${loja ? loja.nome : ''} emitidas até ${quando}?\n\nIsso não pode ser desfeito.`)) return;
+  try {
+    const r = await api('/api/dono/lojas/' + lojaId + '/apagar-senhas', { metodo: 'POST', corpo: { ate } });
+    await carregarHistorico(); renderLojas();
+    document.querySelector(`[data-loja="${lojaId}"] .ok`).textContent =
+      r.apagadas ? `${r.apagadas} senha${r.apagadas === 1 ? '' : 's'} apagada${r.apagadas === 1 ? '' : 's'}.` : 'Nenhuma senha nesse período.';
+  } catch (e) { mostrarErro(e); }
+}

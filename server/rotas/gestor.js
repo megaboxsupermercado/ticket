@@ -6,7 +6,7 @@ const dados = require('../dados');
 const auth = require('../auth');
 const { ok } = require('../util/erros');
 const { montarCsv } = require('../util/planilha');
-const { emitirParaLoja } = require('../tempo-real');
+const { emitirParaLoja, difundir } = require('../tempo-real');
 
 const rotas = express.Router();
 const dono = auth.exigirDono;
@@ -87,6 +87,19 @@ rotas.get('/api/dono/planilha', dono, ok(async (req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="senhas-${de}-a-${ate}.csv"`);
   res.send(montarCsv(linhas));
+}));
+
+// ----- Apagar atendimentos de teste -----
+rotas.get('/api/dono/historico', dono, ok(async (req, res) => res.json(await dados.resumoHistorico())));
+
+// Corpo: { ate: 'AAAA-MM-DDTHH:MM' } no horário da loja. Apaga só as senhas desta loja emitidas até lá.
+rotas.post('/api/dono/lojas/:id/apagar-senhas', dono, ok(async (req, res) => {
+  const ate = String((req.body && req.body.ate) || '');
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(ate)) return res.status(400).json({ erro: 'Informe a data e a hora.' });
+  const apagadas = await dados.apagarSenhas(id(req), ate);
+  res.json({ apagadas });
+  // TV, balcão e o painel do gestor desta loja se atualizam na hora.
+  await difundir(id(req));
 }));
 
 module.exports = rotas;
