@@ -95,6 +95,15 @@
             <input type="file" id="arquivoFoto" accept="image/*"></label>
           <label class="btn secundario compacto arquivo">Tirar foto
             <input type="file" id="cameraFoto" accept="image/*" capture="user"></label></div></div>
+      <div class="recorte oculto" id="recorte">
+        <p class="recorte-dica">Arraste a foto para deixar o rosto no meio do círculo. Use o zoom para aproximar.</p>
+        <canvas id="recorteTela" width="480" height="480"></canvas>
+        <label class="recorte-zoom">Zoom <input type="range" id="recorteZoom" min="1" max="4" step="0.01" value="1"></label>
+        <div class="linha">
+          <button class="btn secundario compacto" type="button" id="recorteCancelar">Cancelar</button>
+          <button class="btn compacto" type="button" id="recorteOk">Usar esta foto</button>
+        </div>
+      </div>
       <label>Nome <input id="opNome" maxlength="40" required></label>
       <label>Código (<span id="digitosCodigo">3</span> números) <input id="opCodigo" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" required></label>
       <label>Loja <select id="opLojaForm"></select></label>
