@@ -53,8 +53,9 @@ el('ops').addEventListener('click', async (ev) => {
 });
 
 // Recorta a foto num quadrado de 480 px e comprime em JPEG antes de enviar.
-el('arquivoFoto').addEventListener('change', () => {
-  const arq = el('arquivoFoto').files[0];
+// "Carregar foto" abre a galeria/arquivos; "Tirar foto" abre a câmera.
+function usarFoto(entrada) {
+  const arq = entrada.files[0];
   if (!arq) return;
   const img = new Image();
   img.onload = () => {
@@ -67,8 +68,9 @@ el('arquivoFoto').addEventListener('change', () => {
   };
   img.onerror = () => (el('erroOp').textContent = 'Não foi possível abrir essa imagem.');
   img.src = URL.createObjectURL(arq);
-  el('arquivoFoto').value = '';
-});
+  entrada.value = '';
+}
+['arquivoFoto', 'cameraFoto'].forEach((id) => el(id).addEventListener('change', () => usarFoto(el(id))));
 
 el('formOp').addEventListener('submit', async (ev) => {
   ev.preventDefault();
