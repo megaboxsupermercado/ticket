@@ -69,6 +69,7 @@ td .avatar { width: 34px; height: 34px; font-size: 13px; border-color: #e5ebf0; 
 .form .cartao-cab { position: sticky; top: 0; z-index: 1; }
 .foto-prev { display: flex; align-items: center; gap: 14px; }
 .foto-prev .avatar { width: 88px; height: 88px; font-size: 28px; border-color: var(--amarelo); }
+.botoes-foto { display: flex; flex-wrap: wrap; gap: 8px; }
 .form .linha { display: flex; gap: 10px; justify-content: flex-end; }
 
 /* Lojas */

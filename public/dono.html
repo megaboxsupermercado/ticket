@@ -90,8 +90,11 @@
     <form class="form cartao" id="formOp">
       <h3 class="cartao-cab" id="tituloOp">Novo operador</h3>
       <div class="foto-prev"><span id="fotoPrev"></span>
-        <label class="btn secundario compacto arquivo">Escolher foto
-          <input type="file" id="arquivoFoto" accept="image/*" capture="user"></label></div>
+        <div class="botoes-foto">
+          <label class="btn secundario compacto arquivo">Carregar foto
+            <input type="file" id="arquivoFoto" accept="image/*"></label>
+          <label class="btn secundario compacto arquivo">Tirar foto
+            <input type="file" id="cameraFoto" accept="image/*" capture="user"></label></div></div>
       <label>Nome <input id="opNome" maxlength="40" required></label>
       <label>Código (<span id="digitosCodigo">3</span> números) <input id="opCodigo" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" required></label>
       <label>Loja <select id="opLojaForm"></select></label>
