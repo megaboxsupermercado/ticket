@@ -16,7 +16,7 @@ Cada loja tem sua própria chave. Os endereços prontos de cada loja aparecem no
 ## Regras da fila
 
 - Duas filas: Normal (N001, N002...) e Preferencial (P001, P002...). A numeração volta para 001 todo dia (horário de Brasília).
-- **Chamar próxima** alterna as filas: 2 normais, 1 preferencial (`NORMAIS_POR_PREFERENCIAL`). Se uma fila está vazia, chama a outra.
+- **Chamar próxima** alterna as filas: 2 normais, 1 preferencial (`NORMAIS_POR_PREFERENCIAL`). A preferencial só ganha a vez depois de 2 normais chamadas enquanto ela já estava esperando (ou desde a última preferencial). Se uma fila está vazia, chama a outra.
 - Cada loja tem sua fila e numeração. O código do operador vale só na loja dele; 5 códigos errados seguidos bloqueiam o balcão por 1 minuto.
 - **Finalizar atendimento** registra o tempo no balcão. Chamar a próxima sem finalizar encerra a senha anterior automaticamente.
 - **Cliente ausente** marca a senha como ausente. Senhas que ficam esperando até o fim do dia viram desistência.
