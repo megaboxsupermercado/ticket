@@ -46,17 +46,30 @@ async function chamarProxima(lojaId, operador) {
       [lojaId, operador.id]
     );
 
+    // Trava a fila da loja para dois balcões não decidirem ao mesmo tempo.
     await c.query(`INSERT INTO estado_fila (loja_id, dia) VALUES ($1, ${HOJE}) ON CONFLICT DO NOTHING`, [lojaId]);
-    const est = await c.query(
-      `SELECT normais_seguidas FROM estado_fila WHERE loja_id = $1 AND dia = ${HOJE} FOR UPDATE`,
-      [lojaId]
-    );
-    const seguidas = est.rows[0].normais_seguidas;
+    await c.query(`SELECT 1 FROM estado_fila WHERE loja_id = $1 AND dia = ${HOJE} FOR UPDATE`, [lojaId]);
     const espera = await contagem(lojaId, c);
 
+    // A preferencial só ganha a vez depois de X normais chamadas enquanto ela já esperava
+    // (contando a partir da última preferencial chamada, se ela for mais recente).
     let tipo = null;
-    if (espera.P > 0 && (seguidas >= config.normaisPorPreferencial || espera.N === 0)) tipo = 'P';
-    else if (espera.N > 0) tipo = 'N';
+    if (espera.P > 0 && espera.N > 0) {
+      const { rows } = await c.query(
+        `WITH ref AS (
+           SELECT GREATEST(
+             (SELECT MIN(emitida_em) FROM senhas
+               WHERE loja_id = $1 AND dia = ${HOJE} AND tipo = 'P' AND status = 'aguardando'),
+             (SELECT MAX(chamada_em) FROM senhas
+               WHERE loja_id = $1 AND dia = ${HOJE} AND tipo = 'P' AND chamada_em IS NOT NULL)
+           ) AS desde
+         )
+         SELECT COUNT(*)::int AS n FROM senhas, ref
+          WHERE loja_id = $1 AND dia = ${HOJE} AND tipo = 'N' AND chamada_em > ref.desde`,
+        [lojaId]
+      );
+      tipo = rows[0].n >= config.normaisPorPreferencial ? 'P' : 'N';
+    } else if (espera.N > 0) tipo = 'N';
     else if (espera.P > 0) tipo = 'P';
     if (!tipo) return null;
 
@@ -72,9 +85,6 @@ async function chamarProxima(lojaId, operador) {
         WHERE id = $1 RETURNING *`,
       [prox.rows[0].id, operador.id, operador.nome]
     );
-    await c.query(`UPDATE estado_fila SET normais_seguidas = $2 WHERE loja_id = $1 AND dia = ${HOJE}`, [
-      lojaId, tipo === 'N' ? seguidas + 1 : 0,
-    ]);
     return upd.rows[0];
   });
 }

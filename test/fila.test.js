@@ -89,6 +89,26 @@ test('alterna 2 normais para 1 preferencial', async () => {
   assert.deepStrictEqual(ordem, ['N001', 'N002', 'P001', 'N003', 'N004', 'P002', null]);
 });
 
+test('preferencial que acaba de chegar espera 2 normais que já estavam na fila', async () => {
+  await zerarSenhas();
+  // Manhã sem preferencial: várias normais chamadas.
+  for (const t of ['N', 'N', 'N']) await fila.emitir(L1, t);
+  for (let i = 0; i < 3; i++) await fila.chamarProxima(L1, ana);
+  // Duas pessoas esperando e chega uma preferencial.
+  await fila.emitir(L1, 'N');
+  await fila.emitir(L1, 'N');
+  await fila.emitir(L1, 'P');
+  const ordem = [];
+  for (let i = 0; i < 3; i++) ordem.push((await fila.chamarProxima(L1, ana)).codigo);
+  assert.deepStrictEqual(ordem, ['N004', 'N005', 'P001']);
+});
+
+test('sem normais na fila, a preferencial é chamada na hora', async () => {
+  await zerarSenhas();
+  await fila.emitir(L1, 'P');
+  assert.strictEqual((await fila.chamarProxima(L1, ana)).codigo, 'P001');
+});
+
 test('uma loja não chama senhas da outra', async () => {
   await zerarSenhas();
   await fila.emitir(L2, 'N');
