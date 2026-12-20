@@ -263,6 +263,29 @@ test('vídeo: guarda, lê trechos e liga na loja', async () => {
   assert.strictEqual((await fila.lojaPorChave(process.env.CHAVE_LOJA || 'teste')).video_id, null);
 });
 
+test('pular senhas paradas tira da fila só as anteriores da loja escolhida', async () => {
+  await zerarSenhas();
+  for (let i = 0; i < 5; i++) await fila.emitir(L2, 'N'); // N001..N005
+  await fila.emitir(L2, 'P');                              // P001, antes da N006
+  await fila.emitir(L1, 'N');                              // outra loja
+  const a = await fila.chamarProxima(L2, caio);            // N001 em atendimento
+  assert.strictEqual(a.codigo, 'N001');
+  await pool.query(`UPDATE senhas SET emitida_em = now() - interval '1 minute' WHERE loja_id = $1`, [L2]);
+  await fila.emitir(L2, 'N');                              // N006
+  await fila.emitir(L2, 'P');                              // P002, depois da N006
+
+  const r = await fila.pularFilaAte(L2, 6);
+  assert.deepStrictEqual(r, { normais: 4, preferenciais: 1 });
+  const { rows } = await pool.query('SELECT codigo FROM senhas WHERE loja_id = $1 ORDER BY id', [L2]);
+  assert.deepStrictEqual(rows.map((x) => x.codigo), ['N001', 'N006', 'P002']);
+  assert.strictEqual((await fila.contagem(L1)).N, 1);
+  assert.strictEqual((await fila.chamarProxima(L2, caio)).codigo, 'N006');
+  assert.strictEqual((await fila.emitir(L2, 'N')).codigo, 'N007');
+  const vivo = (await fila.aoVivo()).find((l) => l.id === L2);
+  assert.strictEqual(vivo.primeira_n, 7);
+  assert.strictEqual(vivo.ultima_n, 7);
+});
+
 test('segunda loja criada na primeira vez quando LOJA2_NOME está definido', async () => {
   await pool.query('DROP TABLE IF EXISTS senhas, estado_fila, operadores, lojas, videos CASCADE');
   process.env.LOJA_NOME = 'Sumarézinho';
