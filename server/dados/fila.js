@@ -100,6 +100,28 @@ const repetir = (lojaId, id) => mudar(lojaId, id, 'chamadas = chamadas + 1');
 const finalizar = (lojaId, id) => mudar(lojaId, id, "status = 'finalizada', finalizada_em = now()");
 const ausente = (lojaId, id) => mudar(lojaId, id, "status = 'ausente'");
 
+// Tira da fila de hoje (e dos relatórios) as senhas que ficaram paradas antes da senha normal
+// escolhida, para o balcão continuar a partir dela (ex.: o tablet do balcão travou e a fila
+// acumulou senhas de clientes que já foram embora). Apaga só senhas ainda aguardando:
+// normais com número menor e preferenciais emitidas antes dela (todas, se ela ainda não saiu).
+async function pularFilaAte(lojaId, numero) {
+  return transacao(async (c) => {
+    await c.query(`INSERT INTO estado_fila (loja_id, dia) VALUES ($1, ${HOJE}) ON CONFLICT DO NOTHING`, [lojaId]);
+    await c.query(`SELECT 1 FROM estado_fila WHERE loja_id = $1 AND dia = ${HOJE} FOR UPDATE`, [lojaId]);
+    const { rows } = await c.query(
+      `DELETE FROM senhas s
+        WHERE s.loja_id = $1 AND s.dia = ${HOJE} AND s.status = 'aguardando'
+          AND ((s.tipo = 'N' AND s.numero < $2)
+            OR (s.tipo = 'P' AND s.emitida_em < COALESCE(
+                 (SELECT emitida_em FROM senhas WHERE loja_id = $1 AND dia = ${HOJE} AND tipo = 'N' AND numero = $2),
+                 'infinity'::timestamptz)))
+        RETURNING s.tipo`,
+      [lojaId, numero]
+    );
+    return { normais: rows.filter((r) => r.tipo === 'N').length, preferenciais: rows.filter((r) => r.tipo === 'P').length };
+  });
+}
+
 // Senhas de dias anteriores que ficaram esperando viram desistência.
 async function fecharDiasAnteriores() {
   await pool.query(`UPDATE senhas SET status = 'desistencia' WHERE dia < ${HOJE} AND status = 'aguardando'`);
@@ -134,6 +156,8 @@ async function aoVivo() {
     `SELECT l.id, l.nome,
        COUNT(s.id) FILTER (WHERE s.status = 'aguardando' AND s.tipo = 'N')::int AS espera_n,
        COUNT(s.id) FILTER (WHERE s.status = 'aguardando' AND s.tipo = 'P')::int AS espera_p,
+       MIN(s.numero) FILTER (WHERE s.status = 'aguardando' AND s.tipo = 'N') AS primeira_n,
+       MAX(s.numero) FILTER (WHERE s.tipo = 'N') AS ultima_n,
        COUNT(s.id) FILTER (WHERE s.status = 'finalizada')::int AS atendidas,
        COUNT(s.id)::int AS emitidas,
        ROUND(AVG(EXTRACT(EPOCH FROM (s.chamada_em - s.emitida_em))))::int AS espera_media,
@@ -149,6 +173,6 @@ async function aoVivo() {
 }
 
 module.exports = {
-  codigo, emitir, contagem, chamarProxima, repetir, finalizar, ausente, fecharDiasAnteriores,
+  codigo, emitir, contagem, chamarProxima, repetir, finalizar, ausente, pularFilaAte, fecharDiasAnteriores,
   estadoPainel, estadoBalcao, aoVivo,
 };

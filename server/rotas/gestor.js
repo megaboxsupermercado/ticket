@@ -6,7 +6,7 @@ const dados = require('../dados');
 const auth = require('../auth');
 const { ok } = require('../util/erros');
 const { montarCsv } = require('../util/planilha');
-const { emitirParaLoja } = require('../tempo-real');
+const { emitirParaLoja, difundir } = require('../tempo-real');
 
 const rotas = express.Router();
 const dono = auth.exigirDono;
@@ -67,6 +67,16 @@ rotas.delete('/api/dono/operadores/:id', dono, ok(async (req, res) => {
 
 // ----- Ao vivo e relatórios -----
 rotas.get('/api/dono/aovivo', dono, ok(async (req, res) => res.json(await dados.aoVivo())));
+
+// Corpo: { numero: 182 }. Tira da fila de hoje desta loja as senhas paradas antes da N182.
+rotas.post('/api/dono/lojas/:id/pular-fila', dono, ok(async (req, res) => {
+  const numero = Number(req.body && req.body.numero);
+  if (!Number.isInteger(numero) || numero < 2 || numero > 9999) return res.status(400).json({ erro: 'Informe o número da senha normal (ex.: 182).' });
+  const r = await dados.pularFilaAte(id(req), numero);
+  res.json(r);
+  // TV, balcão e o painel do gestor desta loja se atualizam na hora.
+  await difundir(id(req));
+}));
 
 // Período pedido em ?de=AAAA-MM-DD&ate=AAAA-MM-DD; sem datas válidas, vale hoje.
 const DATA = /^\d{4}-\d{2}-\d{2}$/;

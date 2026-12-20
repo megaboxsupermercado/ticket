@@ -106,3 +106,5 @@ td .avatar { width: 34px; height: 34px; font-size: 13px; border-color: #e5ebf0; 
 .form .recorte-zoom { display: flex; flex-direction: row; align-items: center; gap: 10px; width: min(280px, 100%); }
 .recorte-zoom input { flex: 1; }
 .recorte .linha { width: 100%; justify-content: center; }
+.numeros .fila-info { margin: 6px 0 8px; }
+.numeros .pular-fila { background: var(--amarelo); color: var(--azul-escuro); }
