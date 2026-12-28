@@ -7,6 +7,10 @@
     <!-- No Android 10+ é esta permissão que deixa o app se abrir sozinho ao ligar. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Reabrir o painel quando a TV volta da espera (ver VigiaTela.kt). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
     <!-- O mesmo app serve para o totem (com USB e toque) e para a TV (controle remoto). -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -47,6 +51,15 @@
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/impressora_usb" />
         </activity>
+
+        <service
+            android:name=".VigiaTela"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Reabre o painel de senhas quando a TV volta da espera" />
+        </service>
 
         <receiver android:name=".AoLigar" android:exported="true">
             <intent-filter>

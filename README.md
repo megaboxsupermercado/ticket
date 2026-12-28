@@ -67,6 +67,7 @@ android/                app Android (totem, TV e tablet do balcão)
     PontesJs.kt         impressão e voz chamadas pelas páginas (window.AndroidImpressora / AndroidVoz)
     ImpressoraUsb.kt    impressão ESC/POS direto na Epson pelo USB
     AoLigar.kt          abre o app quando o aparelho liga
+    VigiaTela.kt        reabre o painel quando a TV volta da espera (ligada pelo controle)
 test/                   testes automáticos do servidor
 render.yaml             configuração do Render (servidor + banco)
 ```

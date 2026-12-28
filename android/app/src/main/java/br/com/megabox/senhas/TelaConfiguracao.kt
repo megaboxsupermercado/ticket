@@ -186,6 +186,7 @@ class TelaConfiguracao(
             }
             .setNegativeButton("Sair do app") { _, _ ->
                 try { act.stopLockTask() } catch (_: Exception) {}
+                VigiaTela.parar(act) // quem saiu de propósito não quer o painel reabrindo
                 act.finishAndRemoveTask()
             }
             .create()
