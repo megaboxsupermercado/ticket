@@ -105,6 +105,7 @@ class MainActivity : Activity() {
         setContentView(raiz)
 
         if (prefs.configurado) carregar() else config.abrir()
+        VigiaTela.ajustar(this)
         if (prefs.modo == "totem") impressora.pedirPermissao()
     }
 
@@ -164,6 +165,7 @@ class MainActivity : Activity() {
 
     /** Depois de salvar a configuração: a TV fica livre; totem e balcão ficam fixados na tela. */
     private fun aplicarModo() {
+        VigiaTela.ajustar(this)
         if (prefs.modo == "tv") {
             try { stopLockTask() } catch (_: Exception) {}
         } else {
